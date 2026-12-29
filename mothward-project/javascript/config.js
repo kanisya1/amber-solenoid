@@ -1,0 +1,116 @@
+(() => {
+  'use strict';
+
+  const Mothward = (window.Mothward = window.Mothward || {});
+
+  Mothward.Config = Object.freeze({
+    WORLD_W: 1520,
+    WORLD_H: 1080,
+    HALF_W: 760,
+    HALF_H: 540,
+    HEARTH_RADIUS: 72,
+    STORAGE_KEY: 'mothward_project_best_v1',
+
+    STATES: Object.freeze({
+      TITLE: 'title',
+      PLAYING: 'playing',
+      PAUSED: 'paused',
+      STAGE_CLEAR: 'stageclear',
+      VICTORY: 'victory',
+      GAME_OVER: 'gameover',
+    }),
+
+    PLAYER: Object.freeze({
+      MAX_HEARTS: 3,
+      MAX_OIL: 100,
+      BASE_SPEED: 285,
+      DASH_SPEED: 560,
+      DASH_DURATION: 0.18,
+      DASH_COOLDOWN: 1.1,
+      FLARE_COOLDOWN: 0.48,
+      INVULN_HIT: 1.6,
+      INVULN_SPAWN: 1.2,
+      CLOAK_SEGMENTS: 9,
+      CLOAK_SPACING: 5.5,
+      COLLECT_RADIUS: 44,
+    }),
+
+    DIFFICULTIES: Object.freeze({
+      easy: {
+        label: 'Calm Dusk',
+        scoreMult: 0.85,
+        enemySpeed: 0.78,
+        spawnRate: 0.76,
+        oilDrain: 0.55,
+        oilCostFlare: 11,
+        flareRadius: 215,
+        oilRegen: 9.5,
+        maxEnemiesBonus: -1,
+      },
+      normal: {
+        label: 'Moonlit Gale',
+        scoreMult: 1.0,
+        enemySpeed: 1.0,
+        spawnRate: 1.0,
+        oilDrain: 1.0,
+        oilCostFlare: 15,
+        flareRadius: 190,
+        oilRegen: 6.2,
+        maxEnemiesBonus: 0,
+      },
+      hard: {
+        label: 'Long Night',
+        scoreMult: 1.5,
+        enemySpeed: 1.22,
+        spawnRate: 1.28,
+        oilDrain: 1.35,
+        oilCostFlare: 18,
+        flareRadius: 175,
+        oilRegen: 4.5,
+        maxEnemiesBonus: 2,
+      },
+    }),
+
+    STAGES: Object.freeze([
+      {
+        name: 'MOSS COURTYARD',
+        eyebrow: 'TERRACE I REKINDLED',
+        subtitle: 'The courtyard chimes wake slowly through the mist.',
+        mothGoal: 10,
+        pylonCount: 3,
+        pylonRadius: 340,
+        spawnInterval: 3.1,
+        maxEnemies: 5,
+        allowWeavers: false,
+        oilDrainRate: 1.45,
+        palette: { bgA: '#08171e', bgB: '#0c232b', stone: '#18343d', rim: 'rgba(135, 224, 212, 0.22)' },
+      },
+      {
+        name: 'SUNKEN AQUEDUCT',
+        eyebrow: 'TERRACE II REKINDLED',
+        subtitle: 'Water-echoes carry your lantern song across the arches.',
+        mothGoal: 14,
+        pylonCount: 4,
+        pylonRadius: 390,
+        spawnInterval: 2.55,
+        maxEnemies: 7,
+        allowWeavers: true,
+        oilDrainRate: 1.85,
+        palette: { bgA: '#071420', bgB: '#0e2033', stone: '#1b3044', rim: 'rgba(134, 200, 240, 0.24)' },
+      },
+      {
+        name: 'BELLTOWER BASIN',
+        eyebrow: 'DAWN OVER ORIN',
+        subtitle: 'Every bell rings clear as the Great Lighthouse stirs.',
+        mothGoal: 18,
+        pylonCount: 5,
+        pylonRadius: 430,
+        spawnInterval: 2.1,
+        maxEnemies: 9,
+        allowWeavers: true,
+        oilDrainRate: 2.25,
+        palette: { bgA: '#091521', bgB: '#152236', stone: '#223146', rim: 'rgba(255, 217, 142, 0.24)' },
+      },
+    ]),
+  });
+})();

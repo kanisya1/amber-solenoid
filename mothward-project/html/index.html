@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MOTHWARD — Modular Lantern Escort Game</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="stylesheet" href="../css/base.css" />
+  <link rel="stylesheet" href="../css/ui.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas" aria-label="Mothward game canvas"></canvas>
+
+    <!-- In-Game HUD -->
+    <div id="hud" class="hidden" aria-live="polite">
+      <div class="hud-top-left">
+        <div class="hud-pill">
+          <span class="hud-label">WICK</span>
+          <div id="hearts" class="hearts"></div>
+        </div>
+        <div class="hud-pill oil-pill">
+          <span class="hud-label">OIL</span>
+          <div class="bar-track">
+            <div id="oil-bar" class="bar-fill"></div>
+          </div>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">CHAIN</span>
+          <span id="chain-value" class="hud-value accent">×1</span>
+        </div>
+      </div>
+
+      <div class="hud-top-center">
+        <div id="stage-badge" class="stage-badge">STAGE 1 · MOSS COURTYARD</div>
+        <div class="objective-row">
+          <span class="obj-chip">
+            <img src="../assets/icon-moth.svg" alt="" class="hud-icon" />
+            <span id="moth-progress">0 / 10</span>
+          </span>
+          <span class="obj-chip">
+            <img src="../assets/icon-pylon.svg" alt="" class="hud-icon" />
+            <span id="pylon-progress">0 / 3</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="hud-top-right">
+        <div class="hud-pill score-pill">
+          <span class="hud-label">SCORE</span>
+          <span id="score-value" class="hud-value">0</span>
+        </div>
+        <button id="mute-btn" class="icon-btn" title="Toggle Sound (M)" aria-label="Toggle sound">♪</button>
+        <button id="pause-btn" class="icon-btn" title="Pause (P / Esc)" aria-label="Pause game">II</button>
+      </div>
+
+      <div class="hud-bottom-hint">
+        <span><kbd>WASD</kbd> Glide</span>
+        <span><kbd>Shift</kbd> Gale Dash</span>
+        <span><kbd>Space</kbd> / Click Flare Pulse</span>
+        <span><kbd>M</kbd> Sound</span>
+      </div>
+    </div>
+
+    <!-- Title Screen -->
+    <div id="title-screen" class="overlay">
+      <div class="panel title-panel">
+        <img src="../assets/emblem-hearth.svg" alt="Sanctuary Hearth emblem" class="title-emblem" />
+        <div class="eyebrow">MODULAR ARCHITECTURE EDITION</div>
+        <h1 class="game-title">MOTHWARD</h1>
+        <p class="tagline">Keep the sea-glass lantern alive. Guide the lost Glow-Moths home.</p>
+
+        <div class="difficulty-row" role="group" aria-label="Select difficulty">
+          <button class="diff-btn" data-diff="easy">
+            <strong>Calm Dusk</strong>
+            <span>Relaxed pace</span>
+          </button>
+          <button class="diff-btn active" data-diff="normal">
+            <strong>Moonlit Gale</strong>
+            <span>Balanced</span>
+          </button>
+          <button class="diff-btn" data-diff="hard">
+            <strong>Long Night</strong>
+            <span>1.5× score</span>
+          </button>
+        </div>
+
+        <button id="start-btn" class="primary-btn">Begin Flight</button>
+
+        <div class="meta-row">
+          <span>Best Score: <strong id="best-score">0</strong></span>
+          <span class="sep">•</span>
+          <span>Guide <strong>Veyra &amp; Pip</strong> through <strong>Sunken Orin</strong></span>
+        </div>
+
+        <div class="mini-legend">
+          <div>
+            <img src="../assets/icon-moth.svg" alt="" class="legend-icon" />
+            <strong>Glow-Moths</strong> — Flock &amp; bank at the central Hearth
+          </div>
+          <div>
+            <img src="../assets/icon-pylon.svg" alt="" class="legend-icon" />
+            <strong>Chime-Pylons</strong> — Hold near or Pulse to light safe zones
+          </div>
+          <div>
+            <img src="../assets/icon-lurker.svg" alt="" class="legend-icon" />
+            <strong>Gloom-Lurkers</strong> — Repel with Flare Pulse (<kbd>Space</kbd>)
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="pause-screen" class="overlay hidden">
+      <div class="panel compact-panel">
+        <div class="eyebrow">PAUSED</div>
+        <h2>Resting on the Terrace</h2>
+        <div class="btn-stack">
+          <button id="resume-btn" class="primary-btn">Resume</button>
+          <button id="restart-pause-btn" class="secondary-btn">Restart Run</button>
+          <button id="menu-pause-btn" class="secondary-btn">Title Screen</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stage Clear Overlay -->
+    <div id="stage-clear-screen" class="overlay hidden">
+      <div class="panel compact-panel">
+        <div class="eyebrow" id="clear-eyebrow">TERRACE REKINDLED</div>
+        <h2 id="clear-title">Stage 1 Complete</h2>
+        <p id="clear-subtitle" class="panel-copy">The chimes echo softly across the valley.</p>
+        <div class="stat-grid">
+          <div class="stat-box"><span>Score</span><strong id="clear-score">0</strong></div>
+          <div class="stat-box"><span>Bonus</span><strong id="clear-bonus">+0</strong></div>
+        </div>
+        <button id="next-stage-btn" class="primary-btn">Next Terrace</button>
+      </div>
+    </div>
+
+    <!-- Victory Overlay -->
+    <div id="victory-screen" class="overlay hidden">
+      <div class="panel compact-panel">
+        <div class="eyebrow">DAWN OVER ORIN</div>
+        <h2>The Lighthouse Awakens</h2>
+        <p class="panel-copy">Veyra and Pip guided the lost flock home and broke the Long Night.</p>
+        <div class="stat-grid">
+          <div class="stat-box"><span>Final Score</span><strong id="victory-score">0</strong></div>
+          <div class="stat-box"><span>Best Score</span><strong id="victory-best">0</strong></div>
+        </div>
+        <div class="btn-stack">
+          <button id="endless-btn" class="primary-btn">Enter Endless Dusk</button>
+          <button id="victory-menu-btn" class="secondary-btn">Play Again</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameover-screen" class="overlay hidden">
+      <div class="panel compact-panel">
+        <div class="eyebrow">LANTERN EXTINGUISHED</div>
+        <h2>The Mist Claims the Terrace</h2>
+        <p id="gameover-subtitle" class="panel-copy">Reached Stage 1 · Moss Courtyard</p>
+        <div class="stat-grid">
+          <div class="stat-box"><span>Score</span><strong id="gameover-score">0</strong></div>
+          <div class="stat-box"><span>Best Score</span><strong id="gameover-best">0</strong></div>
+        </div>
+        <div class="btn-stack">
+          <button id="retry-btn" class="primary-btn">Try Again</button>
+          <button id="gameover-menu-btn" class="secondary-btn">Title Screen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ordered Script Modules (works on both file:// and HTTP) -->
+  <script src="../javascript/config.js"></script>
+  <script src="../javascript/utils/helpers.js"></script>
+  <script src="../javascript/audio/audioSystem.js"></script>
+  <script src="../javascript/states/gameStateManager.js"></script>
+  <script src="../javascript/player/playerSystem.js"></script>
+  <script src="../javascript/levels/levelManager.js"></script>
+  <script src="../javascript/core/renderer.js"></script>
+  <script src="../javascript/core/engine.js"></script>
+  <script src="../javascript/main.js"></script>
+</body>
+</html>
