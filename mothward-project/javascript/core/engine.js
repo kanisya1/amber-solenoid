@@ -1,0 +1,567 @@
+(() => {
+  'use strict';
+
+  const Mothward = (window.Mothward = window.Mothward || {});
+  const { WORLD_W, WORLD_H, HALF_W, HALF_H, HEARTH_RADIUS, STORAGE_KEY, DIFFICULTIES, STAGES, STATES, PLAYER } =
+    Mothward.Config;
+  const { clamp, dist, rand, loadNumber, saveNumber, spawnParticleBurst, addFloatingText } = Mothward.Helpers;
+
+  /**
+   * Coordinates game loop, systems, input events, scoring, and HUD updates.
+   */
+  class GameEngine {
+    constructor(ui) {
+      this.ui = ui;
+      this.audio = new Mothward.AudioSystem();
+      this.stateManager = new Mothward.GameStateManager(ui.overlays, ui.hud);
+      this.player = new Mothward.PlayerSystem();
+      this.level = new Mothward.LevelManager();
+      this.renderer = new Mothward.Renderer(ui.canvas);
+
+      this.selectedDiff = 'normal';
+      this.bestScore = loadNumber(STORAGE_KEY, 0);
+      this.score = 0;
+      this.hitstop = 0;
+      this.shake = 0;
+      this.time = 0;
+      this.camX = 0;
+      this.camY = 0;
+      this.lastTs = performance.now();
+
+      this.keys = new Set();
+      this.waves = [];
+      this.particles = [];
+      this.floatingTexts = [];
+
+      this.audio.onMuteChange = (muted) => {
+        this.ui.muteBtn.classList.toggle('muted', muted);
+        this.ui.muteBtn.textContent = muted ? '✕' : '♪';
+      };
+
+      this.bindEvents();
+      this.level.loadStage(0, false);
+      this.ui.bestScore.textContent = String(this.bestScore);
+      this.updateHUD();
+      requestAnimationFrame((ts) => this.loop(ts));
+    }
+
+    getDifficulty() {
+      return DIFFICULTIES[this.selectedDiff] || DIFFICULTIES.normal;
+    }
+
+    persistBest() {
+      if (this.score > this.bestScore) {
+        this.bestScore = Math.floor(this.score);
+        saveNumber(STORAGE_KEY, this.bestScore);
+        this.ui.bestScore.textContent = String(this.bestScore);
+      }
+    }
+
+    startNewRun() {
+      this.audio.unlock();
+      this.score = 0;
+      this.waves = [];
+      this.particles = [];
+      this.floatingTexts = [];
+      this.player.reset(true);
+      this.level.loadStage(0, false);
+      this.camX = this.player.x;
+      this.camY = this.player.y;
+      this.stateManager.transition(STATES.PLAYING);
+      this.updateHUD();
+    }
+
+    advanceStage(endless = false) {
+      this.audio.unlock();
+      const nextIdx = endless ? STAGES.length : this.level.stageIndex + 1;
+      this.waves = [];
+      this.particles = [];
+      this.floatingTexts = [];
+      this.player.reset(false);
+      this.level.loadStage(nextIdx, endless || this.level.endlessMode);
+      this.camX = this.player.x;
+      this.camY = this.player.y;
+      this.stateManager.transition(STATES.PLAYING);
+      this.updateHUD();
+    }
+
+    goToTitle() {
+      this.ui.bestScore.textContent = String(this.bestScore);
+      this.stateManager.transition(STATES.TITLE);
+    }
+
+    triggerFlare() {
+      if (!this.stateManager.is(STATES.PLAYING)) return;
+      const diff = this.getDifficulty();
+      const result = this.player.tryConsumeFlare(diff);
+      if (!result.ok) {
+        if (result.reason === 'low_oil') {
+          addFloatingText(this.floatingTexts, this.player.x, this.player.y - 26, 'LOW OIL', '#ff9ab1', 12);
+        }
+        return;
+      }
+
+      this.audio.playFlare();
+      this.waves.push({
+        x: this.player.x,
+        y: this.player.y,
+        r: 16,
+        maxR: diff.flareRadius,
+        alpha: 0.95,
+        color: '#9df7eb',
+      });
+      spawnParticleBurst(this.particles, this.player.x, this.player.y, 16, '#b8fff5', 70, 210, 0.25, 0.55);
+      this.shake = Math.max(this.shake, 4);
+
+      for (const p of this.level.pylons) {
+        if (!p.lit && dist(this.player.x, this.player.y, p.x, p.y) <= diff.flareRadius + 36) {
+          p.charge = Math.min(100, p.charge + 48);
+          spawnParticleBurst(this.particles, p.x, p.y, 10, '#ffd98e', 40, 120);
+          if (p.charge >= 100) this.ignitePylon(p);
+        }
+      }
+
+      let banished = 0;
+      for (let i = this.level.enemies.length - 1; i >= 0; i--) {
+        const e = this.level.enemies[i];
+        if (dist(this.player.x, this.player.y, e.x, e.y) <= diff.flareRadius + e.radius) {
+          const ang = Math.atan2(e.y - this.player.y, e.x - this.player.x);
+          if (e.type === 'weaver' && e.hp > 1) {
+            e.hp -= 1;
+            e.stun = 1.6;
+            e.vx = Math.cos(ang) * 280;
+            e.vy = Math.sin(ang) * 280;
+            spawnParticleBurst(this.particles, e.x, e.y, 14, '#ffd98e', 60, 180);
+            addFloatingText(this.floatingTexts, e.x, e.y - 20, 'STUNNED!', '#ffd98e', 13);
+          } else {
+            spawnParticleBurst(this.particles, e.x, e.y, 18, e.type === 'weaver' ? '#ffd98e' : '#8da2ff', 50, 200);
+            this.level.enemies.splice(i, 1);
+            banished++;
+          }
+        }
+      }
+
+      if (banished > 0) {
+        const pts = Math.round((banished * 75 + (banished > 1 ? banished * 40 : 0)) * diff.scoreMult);
+        this.score += pts;
+        this.audio.playBanish();
+        this.hitstop = 0.035;
+        addFloatingText(
+          this.floatingTexts,
+          this.player.x,
+          this.player.y - 34,
+          banished > 1 ? `×${banished} BANISHED +${pts}` : `+${pts}`,
+          '#9df7eb',
+          14
+        );
+      }
+    }
+
+    triggerDash() {
+      if (!this.stateManager.is(STATES.PLAYING)) return;
+      if (this.player.tryDash(this.keys)) {
+        this.audio.playDash();
+        spawnParticleBurst(this.particles, this.player.x, this.player.y, 10, '#fff5e6', 30, 110, 0.18, 0.42);
+      }
+    }
+
+    ignitePylon(p) {
+      if (p.lit) return;
+      p.lit = true;
+      p.charge = 100;
+      const bonus = Math.round(250 * this.getDifficulty().scoreMult);
+      this.score += bonus;
+      this.player.oil = Math.min(PLAYER.MAX_OIL, this.player.oil + 25);
+      this.audio.playPylonLit();
+      this.shake = Math.max(this.shake, 7);
+      this.hitstop = 0.04;
+
+      this.waves.push({ x: p.x, y: p.y, r: 18, maxR: 250, alpha: 1, color: '#ffd98e' });
+      spawnParticleBurst(this.particles, p.x, p.y, 28, '#ffd98e', 60, 220, 0.4, 0.9);
+      addFloatingText(this.floatingTexts, p.x, p.y - 36, `PYLON LIT +${bonus}`, '#ffd98e', 16);
+
+      for (let i = this.level.enemies.length - 1; i >= 0; i--) {
+        if (dist(p.x, p.y, this.level.enemies[i].x, this.level.enemies[i].y) < 220) {
+          spawnParticleBurst(this.particles, this.level.enemies[i].x, this.level.enemies[i].y, 12, '#9df7eb', 50, 160);
+          this.level.enemies.splice(i, 1);
+        }
+      }
+      this.checkStageClear();
+    }
+
+    damagePlayer(reason = 'STRUCK') {
+      if (!this.stateManager.is(STATES.PLAYING)) return;
+      if (!this.player.takeDamage()) return;
+
+      this.shake = 10;
+      this.hitstop = 0.055;
+      this.audio.playHurt();
+      spawnParticleBurst(this.particles, this.player.x, this.player.y, 22, '#ff9ab1', 60, 180, 0.3, 0.7);
+      addFloatingText(this.floatingTexts, this.player.x, this.player.y - 28, reason, '#ff9ab1', 15);
+
+      let scattered = 0;
+      for (const m of this.level.moths) {
+        if (m.collected && scattered < 2) {
+          m.collected = false;
+          const a = rand(0, Math.PI * 2);
+          m.vx = Math.cos(a) * 180;
+          m.vy = Math.sin(a) * 180;
+          scattered++;
+        }
+      }
+
+      if (this.player.hearts <= 0) {
+        this.persistBest();
+        this.ui.gameoverSubtitle.textContent = `Reached ${this.level.getStageLabel()}`;
+        this.ui.gameoverScore.textContent = String(Math.floor(this.score));
+        this.ui.gameoverBest.textContent = String(this.bestScore);
+        this.stateManager.transition(STATES.GAME_OVER);
+      }
+      this.updateHUD();
+    }
+
+    checkStageClear() {
+      if (!this.stateManager.is(STATES.PLAYING) || !this.level.isStageComplete()) return;
+      this.audio.playStageClear();
+      const diff = this.getDifficulty();
+      const bonus = Math.round((this.player.hearts * 180 + Math.round(this.player.oil * 3)) * diff.scoreMult);
+      this.score += bonus;
+      this.persistBest();
+
+      if (this.level.isFinalCampaignStage()) {
+        this.ui.victoryScore.textContent = String(Math.floor(this.score));
+        this.ui.victoryBest.textContent = String(this.bestScore);
+        this.stateManager.transition(STATES.VICTORY);
+      } else {
+        const cfg = this.level.currentStage;
+        this.ui.clearEyebrow.textContent = cfg.eyebrow;
+        this.ui.clearTitle.textContent = this.level.endlessMode
+          ? `Wave ${this.level.stageIndex - STAGES.length + 1} Complete`
+          : `Stage ${this.level.stageIndex + 1} Complete`;
+        this.ui.clearSubtitle.textContent = cfg.subtitle;
+        this.ui.clearScore.textContent = String(Math.floor(this.score));
+        this.ui.clearBonus.textContent = `+${bonus}`;
+        this.ui.nextStageBtn.textContent = this.level.endlessMode ? 'Next Wave' : 'Next Terrace';
+        this.stateManager.transition(STATES.STAGE_CLEAR);
+      }
+    }
+
+    update(dt) {
+      this.time += dt;
+      this.level.updateAmbient(dt);
+
+      if (this.stateManager.is(STATES.TITLE)) {
+        this.camX = Math.cos(this.time * 0.22) * 55;
+        this.camY = Math.sin(this.time * 0.18) * 35;
+        return;
+      }
+
+      if (!this.stateManager.is(STATES.PLAYING)) return;
+
+      if (this.hitstop > 0) {
+        this.hitstop -= dt;
+        return;
+      }
+
+      const diff = this.getDifficulty();
+      this.shake = Math.max(0, this.shake - dt * 24);
+
+      this.player.update(dt, this.keys, this.level.currentStage, diff, this.level.pylons, () => {
+        this.damagePlayer('OUT OF OIL');
+      });
+
+      const targetCamX = clamp(this.player.x, -HALF_W + this.renderer.vw * 0.42, HALF_W - this.renderer.vw * 0.42);
+      const targetCamY = clamp(this.player.y, -HALF_H + this.renderer.vh * 0.42, HALF_H - this.renderer.vh * 0.42);
+      this.camX += (WORLD_W <= this.renderer.vw ? -this.camX : targetCamX - this.camX) * Math.min(1, dt * 6);
+      this.camY += (WORLD_H <= this.renderer.vh ? -this.camY : targetCamY - this.camY) * Math.min(1, dt * 6);
+
+      this.updatePylons(dt);
+      this.updateMoths(dt, diff);
+      this.updateEnemies(dt, diff);
+      this.updateEffects(dt);
+      this.updateHUD();
+    }
+
+    updatePylons(dt) {
+      for (const p of this.level.pylons) {
+        p.pulsePhase += dt * 2.2;
+        if (p.lit) continue;
+        if (dist(this.player.x, this.player.y, p.x, p.y) <= 78) {
+          p.charge = Math.min(100, p.charge + 38 * dt);
+          if (Math.random() < 0.35) {
+            this.particles.push({
+              x: p.x + rand(-20, 20),
+              y: p.y + rand(-20, 20),
+              vx: rand(-20, 20),
+              vy: rand(-55, -20),
+              r: rand(1.5, 3),
+              life: 0.45,
+              maxLife: 0.45,
+              color: '#ffd98e',
+            });
+          }
+          if (p.charge >= 100) this.ignitePylon(p);
+        } else {
+          p.charge = Math.max(0, p.charge - 4 * dt);
+        }
+      }
+    }
+
+    updateMoths(dt, diff) {
+      this.level.mothSpawnTimer -= dt;
+      if (this.level.mothSpawnTimer <= 0) {
+        this.level.spawnMoth(this.player.x, this.player.y);
+        this.level.mothSpawnTimer = 2.6;
+      }
+
+      const collected = [];
+      for (const m of this.level.moths) {
+        m.wing += dt * (m.collected ? 16 : 9);
+        if (m.collected) {
+          collected.push(m);
+          const target = collected.length === 1 ? this.player : collected[collected.length - 2];
+          const spacing = collected.length === 1 ? 30 : 22;
+          const dx = target.x - m.x;
+          const dy = target.y - m.y;
+          const d = Math.hypot(dx, dy);
+          if (d > spacing) {
+            m.vx += ((dx / d) * (d - spacing) * 14 - m.vx) * Math.min(1, dt * 8);
+            m.vy += ((dy / d) * (d - spacing) * 14 - m.vy) * Math.min(1, dt * 8);
+          } else {
+            m.vx *= 0.86;
+            m.vy *= 0.86;
+          }
+          m.x += m.vx * dt;
+          m.y += m.vy * dt;
+        } else {
+          m.wanderAngle += rand(-1.8, 1.8) * dt;
+          m.vx += Math.cos(m.wanderAngle) * 28 * dt;
+          m.vy += Math.sin(m.wanderAngle) * 28 * dt;
+          m.vx *= 0.94;
+          m.vy *= 0.94;
+          m.x = clamp(m.x + m.vx * dt, -HALF_W + 60, HALF_W - 60);
+          m.y = clamp(m.y + m.vy * dt, -HALF_H + 60, HALF_H - 60);
+
+          if (dist(this.player.x, this.player.y, m.x, m.y) <= PLAYER.COLLECT_RADIUS) {
+            m.collected = true;
+            this.audio.playMoth(collected.length + 1);
+            this.score += Math.round(35 * diff.scoreMult);
+            spawnParticleBurst(this.particles, m.x, m.y, 10, '#7ff0e1', 35, 110, 0.25, 0.5);
+          }
+        }
+      }
+
+      const inHearth = dist(this.player.x, this.player.y, 0, 0) <= HEARTH_RADIUS + 26;
+      if (inHearth && collected.length > 0) {
+        const count = collected.length;
+        const mult = Math.min(10, count);
+        const pts = Math.round(count * 90 * mult * 0.45 * diff.scoreMult);
+        this.score += pts;
+        this.level.bankedMoths += count;
+        this.player.oil = Math.min(PLAYER.MAX_OIL, this.player.oil + Math.min(55, 14 * count));
+        this.audio.playBank(count);
+        spawnParticleBurst(this.particles, 0, 0, 14 + count * 4, '#fff5e6', 50, 210, 0.35, 0.85);
+        addFloatingText(
+          this.floatingTexts,
+          0,
+          -52,
+          count > 1 ? `×${count} SHELTERED +${pts}` : `SHELTERED +${pts}`,
+          '#b8fff5',
+          16
+        );
+        this.level.moths = this.level.moths.filter((m) => !m.collected);
+        this.checkStageClear();
+      }
+    }
+
+    updateEnemies(dt, diff) {
+      this.level.spawnTimer -= dt;
+      if (this.level.spawnTimer <= 0) {
+        this.level.spawnEnemy(diff);
+        this.level.spawnTimer = this.level.currentStage.spawnInterval / diff.spawnRate;
+      }
+
+      for (const e of this.level.enemies) {
+        e.phase += dt * 3.5;
+        if (e.stun > 0) {
+          e.stun -= dt;
+          e.vx *= 0.92;
+          e.vy *= 0.92;
+          e.x = clamp(e.x + e.vx * dt, -HALF_W + 24, HALF_W - 24);
+          e.y = clamp(e.y + e.vy * dt, -HALF_H + 24, HALF_H - 24);
+          continue;
+        }
+
+        let tx = this.player.x;
+        let ty = this.player.y;
+        if (e.type === 'weaver') {
+          let bestD = Infinity;
+          for (const p of this.level.pylons) {
+            if (p.lit) {
+              const d = dist(e.x, e.y, p.x, p.y);
+              if (d < bestD) {
+                bestD = d;
+                tx = p.x;
+                ty = p.y;
+              }
+            }
+          }
+        }
+
+        const ang = Math.atan2(ty - e.y, tx - e.x);
+        const speed = (e.type === 'weaver' ? 92 : 112 + this.level.stageIndex * 10) * diff.enemySpeed;
+        e.vx += (Math.cos(ang) * speed - e.vx) * Math.min(1, dt * 3.4);
+        e.vy += (Math.sin(ang) * speed - e.vy) * Math.min(1, dt * 3.4);
+
+        if (e.type === 'lurker' && dist(e.x, e.y, 0, 0) < HEARTH_RADIUS + 34) {
+          const push = Math.atan2(e.y, e.x);
+          e.vx += Math.cos(push) * 420 * dt;
+          e.vy += Math.sin(push) * 420 * dt;
+        }
+
+        for (const p of this.level.pylons) {
+          if (!p.lit) continue;
+          const pd = dist(e.x, e.y, p.x, p.y);
+          if (e.type === 'lurker' && pd < p.safeRadius) {
+            const push = Math.atan2(e.y - p.y, e.x - p.x);
+            e.vx += Math.cos(push) * 480 * dt;
+            e.vy += Math.sin(push) * 480 * dt;
+          } else if (e.type === 'weaver' && pd < 34) {
+            p.lit = false;
+            p.charge = 25;
+            spawnParticleBurst(this.particles, p.x, p.y, 18, '#6a80ff', 40, 150);
+            addFloatingText(this.floatingTexts, p.x, p.y - 34, 'PYLON DIMMED', '#ff9ab1', 14);
+            e.stun = 1.0;
+          }
+        }
+
+        e.x = clamp(e.x + e.vx * dt, -HALF_W + 24, HALF_W - 24);
+        e.y = clamp(e.y + e.vy * dt, -HALF_H + 24, HALF_H - 24);
+
+        if (dist(e.x, e.y, this.player.x, this.player.y) < e.radius + 14) {
+          this.damagePlayer(e.type === 'weaver' ? 'WEAVER HIT' : 'GLOOM HIT');
+          const push = Math.atan2(e.y - this.player.y, e.x - this.player.x);
+          e.vx = Math.cos(push) * 260;
+          e.vy = Math.sin(push) * 260;
+        }
+      }
+    }
+
+    updateEffects(dt) {
+      for (let i = this.waves.length - 1; i >= 0; i--) {
+        const w = this.waves[i];
+        w.r += (w.maxR - w.r) * Math.min(1, dt * 8.5) + 120 * dt;
+        w.alpha = Math.max(0, 1 - w.r / w.maxR);
+        if (w.r >= w.maxR) this.waves.splice(i, 1);
+      }
+
+      for (let i = this.particles.length - 1; i >= 0; i--) {
+        const p = this.particles[i];
+        p.life -= dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= 0.94;
+        p.vy *= 0.94;
+        if (p.life <= 0) this.particles.splice(i, 1);
+      }
+
+      for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+        const t = this.floatingTexts[i];
+        t.life -= dt;
+        t.y -= 34 * dt;
+        if (t.life <= 0) this.floatingTexts.splice(i, 1);
+      }
+    }
+
+    updateHUD() {
+      this.ui.hearts.innerHTML = '';
+      for (let i = 0; i < PLAYER.MAX_HEARTS; i++) {
+        const span = document.createElement('span');
+        span.className = `heart${i < this.player.hearts ? '' : ' empty'}`;
+        this.ui.hearts.appendChild(span);
+      }
+
+      this.ui.oilBar.style.width = `${clamp(this.player.oil, 0, PLAYER.MAX_OIL)}%`;
+      this.ui.oilBar.classList.toggle('low', this.player.oil < 28);
+
+      const trailing = this.level.moths.filter((m) => m.collected).length;
+      this.ui.chain.textContent = trailing > 0 ? `×${trailing}` : '×1';
+      this.ui.stageBadge.textContent = this.level.getStageLabel();
+      this.ui.mothProgress.textContent = `${Math.min(this.level.bankedMoths, this.level.currentStage.mothGoal)} / ${this.level.currentStage.mothGoal}`;
+      this.ui.pylonProgress.textContent = `${this.level.getLitPylonCount()} / ${this.level.pylons.length}`;
+      this.ui.score.textContent = String(Math.floor(this.score));
+    }
+
+    loop(ts) {
+      const dt = Math.min(0.05, (ts - this.lastTs) / 1000);
+      this.lastTs = ts;
+      this.update(dt);
+      this.renderer.render({
+        level: this.level,
+        player: this.player,
+        camX: this.camX,
+        camY: this.camY,
+        shake: this.shake,
+        time: this.time,
+        waves: this.waves,
+        particles: this.particles,
+        floatingTexts: this.floatingTexts,
+      });
+      requestAnimationFrame((nextTs) => this.loop(nextTs));
+    }
+
+    bindEvents() {
+      window.addEventListener('resize', () => this.renderer.resize());
+
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+          e.preventDefault();
+        }
+        this.audio.unlock();
+        this.keys.add(e.code);
+
+        if (e.code === 'Space') this.triggerFlare();
+        if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.triggerDash();
+        if (e.code === 'KeyM') this.audio.toggleMute();
+        if (e.code === 'KeyP' || e.code === 'Escape') this.stateManager.togglePause();
+      });
+
+      window.addEventListener('keyup', (e) => {
+        this.keys.delete(e.code);
+      });
+
+      this.ui.canvas.addEventListener('mousedown', (e) => {
+        this.audio.unlock();
+        if (!this.stateManager.is(STATES.PLAYING)) return;
+        if (e.button === 0) this.triggerFlare();
+        if (e.button === 2) this.triggerDash();
+      });
+      this.ui.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      document.querySelectorAll('.diff-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.diff-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          this.selectedDiff = btn.dataset.diff;
+        });
+      });
+
+      this.ui.startBtn.addEventListener('click', () => this.startNewRun());
+      this.ui.resumeBtn.addEventListener('click', () => this.stateManager.togglePause());
+      this.ui.restartPauseBtn.addEventListener('click', () => this.startNewRun());
+      this.ui.menuPauseBtn.addEventListener('click', () => this.goToTitle());
+      this.ui.retryBtn.addEventListener('click', () => this.startNewRun());
+      this.ui.gameoverMenuBtn.addEventListener('click', () => this.goToTitle());
+      this.ui.victoryMenuBtn.addEventListener('click', () => this.goToTitle());
+      this.ui.nextStageBtn.addEventListener('click', () => this.advanceStage(false));
+      this.ui.endlessBtn.addEventListener('click', () => this.advanceStage(true));
+      this.ui.muteBtn.addEventListener('click', () => {
+        this.audio.unlock();
+        this.audio.toggleMute();
+      });
+      this.ui.pauseBtn.addEventListener('click', () => this.stateManager.togglePause());
+    }
+  }
+
+  Mothward.GameEngine = GameEngine;
+})();
