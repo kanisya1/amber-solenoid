@@ -53,11 +53,15 @@
 
       ctx.save();
       ctx.translate(vw * 0.5 - camX * 0.16, vh * 0.96);
-      ctx.fillStyle = 'rgba(130, 92, 82, 0.32)';
+      ctx.fillStyle = 'rgba(130, 92, 82, 0.34)';
       for (const s of level.spires) {
         ctx.beginPath();
         ctx.roundRect(s.x - s.w / 2, -s.h, s.w, s.h + 120, 14);
         ctx.fill();
+        // Sunlit mesa cap
+        ctx.fillStyle = 'rgba(255, 224, 178, 0.2)';
+        ctx.fillRect(s.x - s.w / 2 + 4, -s.h, s.w - 8, 6);
+        ctx.fillStyle = 'rgba(130, 92, 82, 0.34)';
       }
       ctx.restore();
 
@@ -100,7 +104,17 @@
       }
 
       for (const a of level.anchors) {
-        if (dist(player.x, player.y, a.x, a.y) < PLAYER.GRAPPLE_RANGE) {
+        // Floating sky-buoy stone platform beneath each anchor
+        ctx.fillStyle = 'rgba(14, 36, 56, 0.42)';
+        ctx.beginPath();
+        ctx.ellipse(a.x, a.y + 18, 28, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(245, 193, 108, 0.24)';
+        ctx.beginPath();
+        ctx.ellipse(a.x, a.y + 16, 22, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (dist(player.x, player.y, a.x, a.y) < player.grappleRange) {
           ctx.strokeStyle = 'rgba(245, 193, 108, 0.35)';
           ctx.lineWidth = 1.5;
           ctx.setLineDash([5, 6]);
@@ -256,12 +270,13 @@
       }
 
       const tiko = player.getTikoPosition();
+      const tFlap = Math.sin(elapsed * 22) * 3.5;
       ctx.fillStyle = '#fff8eb';
       ctx.beginPath();
-      ctx.moveTo(tiko.x + 7, tiko.y);
-      ctx.lineTo(tiko.x - 5, tiko.y - 5);
+      ctx.moveTo(tiko.x + 8, tiko.y);
+      ctx.lineTo(tiko.x - 5, tiko.y - 4 - tFlap);
       ctx.lineTo(tiko.x - 2, tiko.y);
-      ctx.lineTo(tiko.x - 5, tiko.y + 5);
+      ctx.lineTo(tiko.x - 5, tiko.y + 4 + tFlap);
       ctx.closePath();
       ctx.fill();
 

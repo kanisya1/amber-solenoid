@@ -1,14 +1,15 @@
 :root {
-  --sky-top: #0c4d7a;
-  --sky-mid: #2c8fb8;
-  --sky-warm: #f7c78e;
+  --sky-top: #093e66;
+  --sky-mid: #2889b4;
+  --sky-warm: #f8c98e;
   --navy: #0e2438;
-  --cream: #fff7e8;
+  --cream: #fff8eb;
   --coral: #ff6b57;
   --brass: #f5c16c;
   --teal: #34dfd2;
-  --panel: rgba(12, 34, 54, 0.86);
-  --border: rgba(255, 244, 224, 0.24);
+  --panel: rgba(11, 32, 50, 0.88);
+  --border: rgba(255, 244, 224, 0.28);
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 * {
@@ -21,10 +22,11 @@ html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: var(--sky-top);
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 58%, var(--sky-warm) 100%);
   color: var(--cream);
   font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   user-select: none;
+  -webkit-font-smoothing: antialiased;
 }
 
 #app {
@@ -34,7 +36,22 @@ html, body {
   overflow: hidden;
 }
 
+/* Soft sunlit atmospheric sheen over the sky canvas */
+#app::before {
+  content: '';
+  position: absolute;
+  inset: -15%;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    radial-gradient(circle at 80% 18%, rgba(255, 228, 156, 0.12), transparent 36%),
+    radial-gradient(circle at 18% 72%, rgba(52, 223, 210, 0.08), transparent 40%);
+  animation: sunDrift 16s ease-in-out infinite alternate;
+}
+
 #sky-canvas {
+  position: relative;
+  z-index: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -43,4 +60,47 @@ html, body {
 
 .hidden {
   display: none !important;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
+.card::-webkit-scrollbar {
+  width: 6px;
+}
+.card::-webkit-scrollbar-thumb {
+  background: rgba(245, 193, 108, 0.34);
+  border-radius: 999px;
+}
+
+@keyframes sunDrift {
+  0% { transform: translate3d(-2%, -1%, 0) scale(1); opacity: 0.85; }
+  100% { transform: translate3d(2%, 2%, 0) scale(1.06); opacity: 1; }
+}
+
+@keyframes cardEnter {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes shimmerSweep {
+  0% { transform: translateX(-120%) skewX(-22deg); }
+  100% { transform: translateX(240%) skewX(-22deg); }
+}
+
+@keyframes pulseUrgent {
+  0%, 100% { box-shadow: 0 0 8px rgba(255, 107, 87, 0.35); }
+  50% { box-shadow: 0 0 18px rgba(255, 107, 87, 0.72); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app::before,
+  .card,
+  .btn-primary::after,
+  .timer-chip.urgent {
+    animation: none !important;
+  }
 }
