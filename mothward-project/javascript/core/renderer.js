@@ -46,7 +46,7 @@
       ctx.save();
       ctx.translate(vw * 0.5 - camX + sx, vh * 0.5 - camY + sy);
 
-      this.drawEnvironment(level, pal);
+      this.drawEnvironment(level, pal, time);
       this.drawHearth(time);
       this.drawPylons(level.pylons, time);
       this.drawDust(level.dustMotes, time);
@@ -74,10 +74,22 @@
       ctx.fillRect(0, 0, vw, vh);
     }
 
-    drawEnvironment(level, pal) {
+    drawEnvironment(level, pal, time) {
       const { ctx } = this;
-      ctx.strokeStyle = 'rgba(135, 224, 212, 0.08)';
-      ctx.lineWidth = 26;
+
+      // Ambient drifting water ripple rings
+      ctx.strokeStyle = 'rgba(127, 240, 225, 0.05)';
+      ctx.lineWidth = 1.4;
+      for (let i = 0; i < 4; i++) {
+        const rr = 140 + ((time * 22 + i * 165) % 620);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rr, rr * 0.78, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Carved stone causeways linking Sanctuary Hearth to each terrace platform
+      ctx.strokeStyle = 'rgba(135, 224, 212, 0.1)';
+      ctx.lineWidth = 30;
       ctx.lineCap = 'round';
       for (const p of level.pylons) {
         ctx.beginPath();
@@ -85,40 +97,85 @@
         ctx.lineTo(p.x, p.y);
         ctx.stroke();
       }
+      ctx.strokeStyle = 'rgba(255, 245, 230, 0.06)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 12]);
+      for (const p of level.pylons) {
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
 
+      // Lily pads
       for (const l of level.lilies) {
         ctx.save();
         ctx.translate(l.x, l.y);
-        ctx.rotate(l.rot);
-        ctx.fillStyle = l.glow ? 'rgba(60, 138, 132, 0.34)' : 'rgba(26, 70, 74, 0.36)';
+        ctx.rotate(l.rot + Math.sin(time * 0.8 + l.x * 0.01) * 0.05);
+        ctx.fillStyle = l.glow ? 'rgba(60, 146, 138, 0.36)' : 'rgba(26, 70, 74, 0.38)';
         ctx.beginPath();
         ctx.arc(0, 0, l.size, 0.25, Math.PI * 2 - 0.25);
         ctx.lineTo(0, 0);
         ctx.closePath();
         ctx.fill();
         if (l.glow) {
-          ctx.fillStyle = 'rgba(184, 255, 245, 0.55)';
+          ctx.fillStyle = 'rgba(195, 255, 247, 0.65)';
           ctx.beginPath();
-          ctx.arc(l.size * 0.32, 0, 2.5, 0, Math.PI * 2);
+          ctx.arc(l.size * 0.32, 0, 2.8, 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.restore();
       }
 
+      // Terrace boundary frame
       ctx.strokeStyle = pal.rim;
       ctx.lineWidth = 2;
       ctx.strokeRect(-HALF_W + 14, -HALF_H + 14, WORLD_W - 28, WORLD_H - 28);
 
-      ctx.fillStyle = pal.stone;
+      // Satellite stone platforms beneath each Chime-Pylon
+      for (const p of level.pylons) {
+        ctx.fillStyle = 'rgba(4, 14, 20, 0.45)';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y + 6, 52, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = pal.stone;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 48, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = p.lit ? 'rgba(255, 217, 142, 0.4)' : 'rgba(152, 232, 224, 0.16)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 42, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Central Sanctuary Courtyard platform with drop shadow & carved inner rune ring
+      ctx.fillStyle = 'rgba(3, 10, 15, 0.5)';
       ctx.beginPath();
-      ctx.arc(0, 0, HEARTH_RADIUS + 30, 0, Math.PI * 2);
+      ctx.arc(0, 8, HEARTH_RADIUS + 34, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.strokeStyle = 'rgba(255, 245, 230, 0.18)';
+      ctx.fillStyle = pal.stone;
+      ctx.beginPath();
+      ctx.arc(0, 0, HEARTH_RADIUS + 32, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(255, 245, 230, 0.22)';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(0, 0, HEARTH_RADIUS + 20, 0, Math.PI * 2);
+      ctx.arc(0, 0, HEARTH_RADIUS + 21, 0, Math.PI * 2);
       ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(127, 240, 225, 0.16)';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([6, 10]);
+      ctx.beginPath();
+      ctx.arc(0, 0, HEARTH_RADIUS + 10, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
     }
 
     drawHearth(time) {
@@ -377,13 +434,19 @@
       }
 
       const pip = player.getPipPosition();
+      const pipWing = Math.sin(time * 24) * 3;
+      ctx.fillStyle = 'rgba(255, 217, 142, 0.32)';
+      ctx.beginPath();
+      ctx.arc(pip.x, pip.y, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 245, 215, 0.72)';
+      ctx.beginPath();
+      ctx.ellipse(pip.x - 4, pip.y - 1, 4.2, 2 + Math.abs(pipWing) * 0.25, -0.45, 0, Math.PI * 2);
+      ctx.ellipse(pip.x + 4, pip.y - 1, 4.2, 2 + Math.abs(pipWing) * 0.25, 0.45, 0, Math.PI * 2);
+      ctx.fill();
       ctx.fillStyle = '#ffd98e';
       ctx.beginPath();
       ctx.arc(pip.x, pip.y, 3.6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(255, 217, 142, 0.35)';
-      ctx.beginPath();
-      ctx.arc(pip.x, pip.y, 8, 0, Math.PI * 2);
       ctx.fill();
 
       const carriedCount = level.moths.filter((m) => m.collected).length;

@@ -1,14 +1,22 @@
 :root {
-  --bg-deep: #071319;
-  --panel-bg: rgba(11, 26, 34, 0.86);
-  --panel-border: rgba(152, 232, 224, 0.24);
-  --text-main: #edf8f7;
-  --text-dim: #9ec0c4;
+  --bg-deep: #050f16;
+  --bg-abyss: #091d26;
+  --panel-bg: rgba(9, 24, 33, 0.84);
+  --panel-bg-elevated: rgba(14, 34, 46, 0.9);
+  --panel-border: rgba(152, 232, 224, 0.28);
+  --panel-border-glow: rgba(127, 240, 225, 0.55);
+  --text-main: #f0fbfa;
+  --text-dim: #9fc4c8;
   --sea-glass: #7ff0e1;
-  --pearl: #fff5e6;
+  --sea-glass-deep: #38b8ac;
+  --pearl: #fff6e9;
   --rose: #ff9ab1;
   --dusk-gold: #ffd98e;
-  --shadow-ink: #6a80ff;
+  --shadow-ink: #7c92ff;
+  --radius-xl: 26px;
+  --radius-lg: 18px;
+  --radius-md: 13px;
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 * {
@@ -21,10 +29,11 @@ html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: var(--bg-deep);
+  background: radial-gradient(circle at 20% 15%, #0f313b 0%, var(--bg-abyss) 45%, var(--bg-deep) 100%);
   color: var(--text-main);
   font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   user-select: none;
+  -webkit-font-smoothing: antialiased;
 }
 
 #app {
@@ -34,7 +43,23 @@ html, body {
   overflow: hidden;
 }
 
+/* Subtle animated aurora sheen across the whole viewport */
+#app::before {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    radial-gradient(circle at 22% 28%, rgba(127, 240, 225, 0.08), transparent 40%),
+    radial-gradient(circle at 78% 22%, rgba(255, 154, 177, 0.07), transparent 42%),
+    radial-gradient(circle at 55% 80%, rgba(255, 217, 142, 0.05), transparent 38%);
+  animation: auroraDrift 18s ease-in-out infinite alternate;
+}
+
 #game-canvas {
+  position: relative;
+  z-index: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -43,4 +68,81 @@ html, body {
 
 .hidden {
   display: none !important;
+}
+
+/* Focus accessibility */
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--sea-glass);
+  outline-offset: 2px;
+}
+
+/* Custom sleek scrollbar inside panels */
+.panel::-webkit-scrollbar {
+  width: 6px;
+}
+.panel::-webkit-scrollbar-track {
+  background: transparent;
+}
+.panel::-webkit-scrollbar-thumb {
+  background: rgba(127, 240, 225, 0.28);
+  border-radius: 999px;
+}
+
+@keyframes auroraDrift {
+  0% {
+    transform: translate3d(-2%, -1%, 0) scale(1);
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(2%, 2%, 0) scale(1.06);
+    opacity: 1;
+  }
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes panelEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes shimmerSweep {
+  0% {
+    transform: translateX(-120%) skewX(-22deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-22deg);
+  }
+}
+
+@keyframes pulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 12px rgba(127, 240, 225, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 22px rgba(127, 240, 225, 0.65);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app::before,
+  .title-emblem,
+  .panel,
+  .primary-btn::after {
+    animation: none !important;
+  }
 }
