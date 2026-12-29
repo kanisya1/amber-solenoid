@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SUNSPINDLE — Sky-Sailing &amp; Grapple Arcade</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="stylesheet" href="../css/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="sky-canvas" aria-label="Sunspindle sky canvas"></canvas>
+
+    <!-- In-Game HUD -->
+    <section id="hud" class="hidden" aria-live="polite">
+      <div class="hud-top">
+        <div class="hud-cluster">
+          <div class="pill">
+            <span class="pill-lbl">SAIL</span>
+            <div id="sail-hearts" class="hearts"></div>
+          </div>
+          <div class="pill">
+            <span class="pill-lbl">GUST</span>
+            <div class="meter"><div id="gust-bar" class="meter-fill"></div></div>
+          </div>
+          <div class="pill">
+            <span class="pill-lbl">COMBO</span>
+            <span id="combo-val" class="pill-val coral">×1</span>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div id="sector-badge" class="sector-badge">SECTOR 1 · BREEZE CHANNEL</div>
+          <div class="obj-strip">
+            <span class="chip"><img src="../assets/icon-gate.svg" alt="" /><span id="gate-val">0 / 4</span></span>
+            <span class="chip"><img src="../assets/icon-cargo.svg" alt="" /><span id="cargo-val">0 / 5</span></span>
+            <span class="chip timer-chip">⏱ <span id="timer-val">65s</span></span>
+          </div>
+        </div>
+
+        <div class="hud-cluster">
+          <div class="pill">
+            <span class="pill-lbl">SCORE</span>
+            <span id="score-val" class="pill-val">0</span>
+          </div>
+          <button id="mute-btn" class="icon-btn" type="button" aria-label="Toggle sound" title="Mute (M)">♪</button>
+          <button id="pause-btn" class="icon-btn" type="button" aria-label="Pause game" title="Pause (P)">II</button>
+        </div>
+      </div>
+
+      <div class="hud-bottom">
+        <span><kbd>WASD</kbd> / <kbd>Arrows</kbd> Steer</span>
+        <span><kbd>Space</kbd> / Click Gust Boost</span>
+        <span><kbd>E</kbd> / <kbd>Shift</kbd> / Right Click Grapple</span>
+        <span><kbd>P</kbd> Pause</span>
+      </div>
+    </section>
+
+    <!-- Title Screen -->
+    <main id="title-screen" class="overlay">
+      <div class="card hero-card">
+        <div class="eyebrow">THE CLOUDSPIRE ARCHIPELAGO</div>
+        <h1 class="title">SUNSPINDLE</h1>
+        <p class="subtitle">Spin the wind. Swing from brass anchors. Rescue the drifting spice fleet before the gale closes in.</p>
+
+        <div class="diff-row" role="group" aria-label="Select difficulty">
+          <button class="diff-btn" type="button" data-diff="easy">
+            <strong>Tradewind</strong>
+            <span>Relaxed storm</span>
+          </button>
+          <button class="diff-btn active" type="button" data-diff="normal">
+            <strong>Monsoon</strong>
+            <span>Balanced</span>
+          </button>
+          <button class="diff-btn" type="button" data-diff="hard">
+            <strong>Tempest</strong>
+            <span>1.5× score</span>
+          </button>
+        </div>
+
+        <button id="start-btn" class="btn-primary" type="button">Launch Kite</button>
+
+        <div class="meta-line">
+          <span>Best Score: <strong id="best-val">0</strong></span>
+          <span>•</span>
+          <span>Courier <strong>Koa</strong> &amp; <strong>Tiko</strong></span>
+        </div>
+
+        <div class="legend">
+          <div><img src="../assets/icon-gate.svg" alt="" /> Thread <strong>Wind-Gates</strong> to build Tailwind Combo &amp; refill Gust</div>
+          <div><img src="../assets/icon-cargo.svg" alt="" /> Rescue <strong>Cargo Satchels</strong> and dodge Cinder-Squalls &amp; Iron-Crows</div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Pause -->
+    <section id="pause-screen" class="overlay hidden">
+      <div class="card compact-card">
+        <div class="eyebrow">PAUSED</div>
+        <h2>Holding Altitude</h2>
+        <div class="btn-stack">
+          <button id="resume-btn" class="btn-primary" type="button">Resume Flight</button>
+          <button id="restart-btn" class="btn-secondary" type="button">Restart Sector</button>
+          <button id="menu-btn" class="btn-secondary" type="button">Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sector Clear -->
+    <section id="clear-screen" class="overlay hidden">
+      <div class="card compact-card">
+        <div id="clear-eyebrow" class="eyebrow">WEATHER-VANE FREED</div>
+        <h2 id="clear-title">Sector 1 Clear</h2>
+        <p id="clear-copy" class="subtitle">The spice barges catch the fresh tailwind!</p>
+        <div class="stat-row">
+          <div class="stat-box"><span>Score</span><strong id="clear-score">0</strong></div>
+          <div class="stat-box"><span>Time Bonus</span><strong id="clear-bonus">+0</strong></div>
+        </div>
+        <button id="next-btn" class="btn-primary" type="button">Next Sector</button>
+      </div>
+    </section>
+
+    <!-- Victory -->
+    <section id="victory-screen" class="overlay hidden">
+      <div class="card compact-card">
+        <div class="eyebrow">SKIES REOPENED</div>
+        <h2>The Sovereign Spire Shines</h2>
+        <p class="subtitle">Koa and Tiko outran the Cyclone Wall and freed the Cloudspire fleet.</p>
+        <div class="stat-row">
+          <div class="stat-box"><span>Final Score</span><strong id="victory-score">0</strong></div>
+          <div class="stat-box"><span>Best Score</span><strong id="victory-best">0</strong></div>
+        </div>
+        <div class="btn-stack">
+          <button id="endless-btn" class="btn-primary" type="button">Enter Endless Gale</button>
+          <button id="victory-menu-btn" class="btn-secondary" type="button">Play Again</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over -->
+    <section id="gameover-screen" class="overlay hidden">
+      <div class="card compact-card">
+        <div class="eyebrow">CAUGHT IN THE GALE</div>
+        <h2>Kite Grounded</h2>
+        <p id="go-copy" class="subtitle">Reached Sector 1 · Breeze Channel</p>
+        <div class="stat-row">
+          <div class="stat-box"><span>Score</span><strong id="go-score">0</strong></div>
+          <div class="stat-box"><span>Best Score</span><strong id="go-best">0</strong></div>
+        </div>
+        <div class="btn-stack">
+          <button id="retry-btn" class="btn-primary" type="button">Launch Again</button>
+          <button id="go-menu-btn" class="btn-secondary" type="button">Main Menu</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="../javascript/audio.js"></script>
+  <script src="../javascript/game.js"></script>
+</body>
+</html>
