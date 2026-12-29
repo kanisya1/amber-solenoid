@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SUNSPINDLE — Modular Sky-Sailing Project</title>
+  <meta name="description" content="SUNSPINDLE — High-speed 2D kinetic sky-sailing and thermal-grapple arcade game." />
+  <title>SUNSPINDLE — Sky-Sailing &amp; Grapple Arcade</title>
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
   <link rel="stylesheet" href="../css/base.css" />
   <link rel="stylesheet" href="../css/ui.css" />
@@ -12,19 +13,21 @@
   <div id="app">
     <canvas id="sky-canvas" aria-label="Sunspindle game canvas"></canvas>
 
-    <!-- Game HUD -->
-    <section id="hud" class="hidden" aria-live="polite">
-      <div class="hud-top">
+    <!-- ================================================================
+         1. GAME SCREEN (Live Canvas HUD)
+         ================================================================ -->
+    <section id="hud" class="hidden" aria-label="Game screen" aria-live="polite">
+      <header class="hud-top">
         <div class="hud-cluster">
-          <div class="pill">
+          <div class="pill" aria-label="Sail hearts">
             <span class="pill-lbl">SAIL</span>
             <div id="sail-hearts" class="hearts"></div>
           </div>
-          <div class="pill">
+          <div class="pill" aria-label="Gust energy">
             <span class="pill-lbl">GUST</span>
             <div class="meter"><div id="gust-bar" class="meter-fill"></div></div>
           </div>
-          <div class="pill">
+          <div class="pill" aria-label="Tailwind combo">
             <span class="pill-lbl">COMBO</span>
             <span id="combo-val" class="pill-val coral">×1</span>
           </div>
@@ -33,13 +36,25 @@
         <div class="hud-center">
           <div id="sector-badge" class="sector-badge">SECTOR 1 · BREEZE CHANNEL</div>
           <div class="obj-strip">
-            <span class="chip"><img src="../assets/icon-gate.svg" alt="" /><span id="gate-val">0 / 4</span></span>
-            <span class="chip"><img src="../assets/icon-cargo.svg" alt="" /><span id="cargo-val">0 / 5</span></span>
-            <span class="chip timer-chip">⏱ <span id="timer-val">65s</span></span>
+            <span class="chip" title="Wind-Gates threaded">
+              <img src="../assets/icon-gate.svg" alt="" />
+              <span id="gate-val">0 / 4</span>
+            </span>
+            <span class="chip" title="Cargo Satchels rescued">
+              <img src="../assets/icon-cargo.svg" alt="" />
+              <span id="cargo-val">0 / 5</span>
+            </span>
+            <span class="chip timer-chip" title="Storm timer">
+              ⏱ <span id="timer-val">65s</span>
+            </span>
           </div>
         </div>
 
         <div class="hud-cluster">
+          <div class="pill" title="Gale Credits currency">
+            <span class="pill-lbl">CR</span>
+            <span id="hud-credits" class="pill-val brass">0</span>
+          </div>
           <div class="pill">
             <span class="pill-lbl">SCORE</span>
             <span id="score-val" class="pill-val">0</span>
@@ -47,21 +62,23 @@
           <button id="mute-btn" class="icon-btn" type="button" aria-label="Toggle sound" title="Mute (M)">♪</button>
           <button id="pause-btn" class="icon-btn" type="button" aria-label="Pause game" title="Pause (P)">II</button>
         </div>
-      </div>
+      </header>
 
-      <div class="hud-bottom">
+      <footer class="hud-bottom">
         <span><kbd>WASD</kbd> / <kbd>Arrows</kbd> Steer</span>
         <span><kbd>Space</kbd> / Click Gust Boost</span>
         <span><kbd>E</kbd> / <kbd>Shift</kbd> / Right Click Grapple</span>
         <span><kbd>P</kbd> Pause</span>
-      </div>
+      </footer>
     </section>
 
-    <!-- Title Screen -->
-    <main id="title-screen" class="overlay">
+    <!-- ================================================================
+         2. MAIN MENU
+         ================================================================ -->
+    <main id="title-screen" class="overlay" role="dialog" aria-modal="true" aria-labelledby="main-title">
       <div class="card hero-card">
-        <div class="eyebrow">MODULAR ARCHITECTURE EDITION</div>
-        <h1 class="title">SUNSPINDLE</h1>
+        <div class="eyebrow">THE CLOUDSPIRE ARCHIPELAGO</div>
+        <h1 id="main-title" class="title">SUNSPINDLE</h1>
         <p class="subtitle">Spin the wind. Swing from brass anchors. Rescue the drifting spice fleet before the gale closes in.</p>
 
         <div class="diff-row" role="group" aria-label="Select difficulty">
@@ -81,35 +98,317 @@
 
         <button id="start-btn" class="btn-primary" type="button">Launch Kite</button>
 
+        <nav class="menu-grid" aria-label="Main menu navigation">
+          <button class="nav-tile" type="button" data-nav="levels">
+            <strong>Levels</strong>
+            <span>Sky Sectors</span>
+          </button>
+          <button class="nav-tile" type="button" data-nav="dashboard">
+            <strong>Dashboard</strong>
+            <span>Courier Stats</span>
+          </button>
+          <button class="nav-tile" type="button" data-nav="shop">
+            <strong>Shop</strong>
+            <span>Kite Upgrades</span>
+          </button>
+          <button class="nav-tile" type="button" data-nav="instructions">
+            <strong>Instructions</strong>
+            <span>Flight Guide</span>
+          </button>
+          <button class="nav-tile" type="button" data-nav="settings">
+            <strong>Settings</strong>
+            <span>Audio &amp; Controls</span>
+          </button>
+          <button id="nav-endless-btn" class="nav-tile" type="button">
+            <strong>Endless Gale</strong>
+            <span>Survival Mode</span>
+          </button>
+        </nav>
+
         <div class="meta-line">
           <span>Best Score: <strong id="best-val">0</strong></span>
           <span>•</span>
-          <span>Courier <strong>Koa</strong> &amp; <strong>Tiko</strong></span>
-        </div>
-
-        <div class="legend">
-          <div><img src="../assets/icon-gate.svg" alt="" /> Thread <strong>Wind-Gates</strong> to build Tailwind Combo &amp; refill Gust</div>
-          <div><img src="../assets/icon-cargo.svg" alt="" /> Rescue <strong>Cargo Satchels</strong> and dodge Cinder-Squalls &amp; Iron-Crows</div>
-          <div><img src="../assets/icon-anchor.svg" alt="" /> Hold <strong>E / Shift</strong> near Brass Anchors to swing &amp; slingshot</div>
+          <span>Credits: <strong id="menu-credits" class="brass-text">0</strong></span>
         </div>
       </div>
     </main>
 
-    <!-- Pause -->
-    <section id="pause-screen" class="overlay hidden">
+    <!-- ================================================================
+         3. DASHBOARD
+         ================================================================ -->
+    <section id="dashboard-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="dash-title">
+      <div class="card wide-card">
+        <header class="card-head">
+          <div>
+            <div class="eyebrow">COURIER PROFILE</div>
+            <h2 id="dash-title">Koa's Dashboard</h2>
+          </div>
+          <button class="back-btn" type="button" data-nav="title">← Menu</button>
+        </header>
+
+        <div class="dash-hero">
+          <img src="../assets/favicon.svg" alt="" class="dash-avatar" />
+          <div class="dash-info">
+            <strong>Sky-Courier Koa &amp; Tiko</strong>
+            <p id="dash-rank">Rank: Breeze Runner</p>
+          </div>
+          <div class="dash-wallet">
+            <span>GALE CREDITS</span>
+            <strong id="dash-credits">0</strong>
+          </div>
+        </div>
+
+        <div class="stat-grid-4">
+          <div class="stat-box"><span>Best Score</span><strong id="dash-best">0</strong></div>
+          <div class="stat-box"><span>Gates Threaded</span><strong id="dash-gates">0</strong></div>
+          <div class="stat-box"><span>Cargo Rescued</span><strong id="dash-cargo">0</strong></div>
+          <div class="stat-box"><span>Flights</span><strong id="dash-flights">0</strong></div>
+        </div>
+
+        <div class="progress-panel">
+          <div class="progress-top">
+            <span>Archipelago Progress</span>
+            <strong id="dash-progress-text">0 / 3 Sectors Freed</strong>
+          </div>
+          <div class="meter full-meter"><div id="dash-progress-bar" class="meter-fill" style="width: 0%;"></div></div>
+        </div>
+
+        <div class="action-pair">
+          <button id="dash-play-btn" class="btn-primary" type="button">Launch Flight</button>
+          <button class="btn-secondary" type="button" data-nav="shop">Visit Shop</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         4. LEVEL SELECTION
+         ================================================================ -->
+    <section id="level-select-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="levels-title">
+      <div class="card wide-card">
+        <header class="card-head">
+          <div>
+            <div class="eyebrow">SKY SECTORS</div>
+            <h2 id="levels-title">Level Selection</h2>
+          </div>
+          <button class="back-btn" type="button" data-nav="title">← Menu</button>
+        </header>
+
+        <div class="grid-2">
+          <article class="sector-card">
+            <div class="sector-card-top">
+              <span class="tag-dim">SECTOR 1</span>
+              <span class="badge-open">OPEN</span>
+            </div>
+            <h3>Breeze Channel</h3>
+            <p>Gentle golden thermals and wide Wind-Gates ideal for learning grapple swings.</p>
+            <div class="sector-meta"><span>4 Gates</span><span>5 Cargo</span><span>65s</span></div>
+            <button class="btn-primary small-btn launch-sector-btn" type="button" data-sector="0">Fly Sector 1</button>
+          </article>
+
+          <article class="sector-card">
+            <div class="sector-card-top">
+              <span class="tag-dim">SECTOR 2</span>
+              <span class="badge-open">OPEN</span>
+            </div>
+            <h3>Brass Atoll</h3>
+            <p>Clockwork Iron-Crows join the swirling Cinder-Squalls around tighter anchors.</p>
+            <div class="sector-meta"><span>5 Gates</span><span>7 Cargo</span><span>72s</span></div>
+            <button class="btn-primary small-btn launch-sector-btn" type="button" data-sector="1">Fly Sector 2</button>
+          </article>
+
+          <article class="sector-card">
+            <div class="sector-card-top">
+              <span class="tag-dim">SECTOR 3</span>
+              <span class="badge-open">OPEN</span>
+            </div>
+            <h3>Sovereign Spire</h3>
+            <p>High-altitude finale with dense storm traffic and fast Wind-Gate chains.</p>
+            <div class="sector-meta"><span>6 Gates</span><span>9 Cargo</span><span>78s</span></div>
+            <button class="btn-primary small-btn launch-sector-btn" type="button" data-sector="2">Fly Sector 3</button>
+          </article>
+
+          <article class="sector-card endless-card">
+            <div class="sector-card-top">
+              <span class="tag-dim">SURVIVAL</span>
+              <span class="badge-gold">ENDLESS</span>
+            </div>
+            <h3>Endless Gale</h3>
+            <p>Infinite escalating sky sectors for high-score and Gale Credit runs.</p>
+            <div class="sector-meta"><span>Scaling Gates</span><span>Scaling Cargo</span></div>
+            <button class="btn-secondary small-btn launch-sector-btn" type="button" data-sector="endless">Enter Gale</button>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         5. SHOP
+         ================================================================ -->
+    <section id="shop-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="shop-title">
+      <div class="card wide-card">
+        <header class="card-head">
+          <div>
+            <div class="eyebrow">RIGGING HANGAR</div>
+            <h2 id="shop-title">Kite Upgrade Shop</h2>
+          </div>
+          <div class="head-right">
+            <span class="wallet-pill">Credits: <strong id="shop-credits">0</strong></span>
+            <button class="back-btn" type="button" data-nav="title">← Menu</button>
+          </div>
+        </header>
+
+        <p class="subtitle left-text">Spend Gale Credits earned from Wind-Gates and Cargo Satchels to upgrade Koa's wind-kite.</p>
+
+        <div class="grid-2">
+          <article class="shop-card">
+            <div class="sector-card-top">
+              <strong>Reinforced Canvas</strong>
+              <span id="lvl-extraSail" class="badge-open">Lv 0 / 2</span>
+            </div>
+            <p>Adds +1 starting Sail Heart for every launch.</p>
+            <button class="btn-secondary small-btn buy-upgrade-btn" type="button" data-upgrade="extraSail">Buy · 120 CR</button>
+          </article>
+
+          <article class="shop-card">
+            <div class="sector-card-top">
+              <strong>Brass Turbine Fin</strong>
+              <span id="lvl-gustBonus" class="badge-open">Lv 0 / 3</span>
+            </div>
+            <p>Increases Gust Energy regeneration rate by +25% per rank.</p>
+            <button class="btn-secondary small-btn buy-upgrade-btn" type="button" data-upgrade="gustBonus">Buy · 80 CR</button>
+          </article>
+
+          <article class="shop-card">
+            <div class="sector-card-top">
+              <strong>Long Silk-Spool</strong>
+              <span id="lvl-grappleRange" class="badge-open">Lv 0 / 3</span>
+            </div>
+            <p>Extends Brass Anchor grapple reach by +55px per rank.</p>
+            <button class="btn-secondary small-btn buy-upgrade-btn" type="button" data-upgrade="grappleRange">Buy · 90 CR</button>
+          </article>
+
+          <article class="shop-card">
+            <div class="sector-card-top">
+              <strong>Chronometer Vane</strong>
+              <span id="lvl-timeExtend" class="badge-open">Lv 0 / 3</span>
+            </div>
+            <p>Adds +8 seconds to every sector's Storm Timer per rank.</p>
+            <button class="btn-secondary small-btn buy-upgrade-btn" type="button" data-upgrade="timeExtend">Buy · 100 CR</button>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         6. INSTRUCTIONS
+         ================================================================ -->
+    <section id="instructions-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="inst-title">
+      <div class="card wide-card">
+        <header class="card-head">
+          <div>
+            <div class="eyebrow">FLIGHT MANUAL</div>
+            <h2 id="inst-title">Instructions</h2>
+          </div>
+          <button class="back-btn" type="button" data-nav="title">← Menu</button>
+        </header>
+
+        <div class="grid-2">
+          <div class="info-panel">
+            <h3>Controls</h3>
+            <ul class="manual-list">
+              <li><kbd>WASD</kbd> / <kbd>Arrows</kbd> — Steer &amp; dive-glide</li>
+              <li><kbd>Space</kbd> / <kbd>Left Click</kbd> — Gust Boost (speed + brief immunity)</li>
+              <li><kbd>E</kbd> / <kbd>Shift</kbd> / <kbd>Right Click</kbd> — Hold to grapple Brass Anchors</li>
+              <li><kbd>P</kbd> / <kbd>Esc</kbd> — Pause flight</li>
+              <li><kbd>M</kbd> — Toggle sound</li>
+            </ul>
+          </div>
+
+          <div class="info-panel">
+            <h3>Flight Loop</h3>
+            <ol class="manual-ol">
+              <li><strong>Ride</strong> golden Thermal Updrafts for fast lift and Gust refill.</li>
+              <li><strong>Grapple</strong> Brass Sky-Anchors to swing &amp; slingshot across the sky.</li>
+              <li><strong>Thread</strong> Wind-Gates to chain Tailwind Combos (`×1`–`×8`).</li>
+              <li><strong>Rescue</strong> drifting Cargo Satchels before the Storm Timer hits `0`.</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="legend">
+          <div><img src="../assets/icon-gate.svg" alt="" /> <strong>Wind-Gates</strong> — Boost combo &amp; refill Gust Energy</div>
+          <div><img src="../assets/icon-cargo.svg" alt="" /> <strong>Cargo Satchels</strong> — Required to reopen the sector Weather-Vane</div>
+          <div><img src="../assets/icon-anchor.svg" alt="" /> <strong>Brass Anchors</strong> — Latch with Silk-Spool for momentum swings</div>
+        </div>
+
+        <div class="action-pair">
+          <button id="inst-play-btn" class="btn-primary" type="button">Launch Kite</button>
+          <button class="btn-secondary" type="button" data-nav="levels">Choose Sector</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         7. SETTINGS
+         ================================================================ -->
+    <section id="settings-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="set-title">
+      <div class="card compact-card">
+        <header class="card-head">
+          <div>
+            <div class="eyebrow">PREFERENCES</div>
+            <h2 id="set-title">Settings</h2>
+          </div>
+          <button class="back-btn" type="button" data-nav="title">← Menu</button>
+        </header>
+
+        <div class="settings-stack">
+          <label class="setting-item">
+            <span>Master Volume</span>
+            <input id="setting-volume" type="range" min="0" max="100" value="80" />
+          </label>
+          <label class="setting-item">
+            <span>Sound Effects</span>
+            <input id="setting-sfx" type="checkbox" checked />
+          </label>
+          <label class="setting-item">
+            <span>Screen Shake</span>
+            <input id="setting-shake" type="checkbox" checked />
+          </label>
+          <label class="setting-item">
+            <span>Score Popups</span>
+            <input id="setting-popups" type="checkbox" checked />
+          </label>
+        </div>
+
+        <div class="btn-stack">
+          <button id="reset-save-btn" class="btn-danger" type="button">Reset Saved Data</button>
+          <button id="settings-done-btn" class="btn-secondary" type="button">Done</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         8. PAUSE SCREEN
+         ================================================================ -->
+    <section id="pause-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
       <div class="card compact-card">
         <div class="eyebrow">PAUSED</div>
-        <h2>Holding Altitude</h2>
+        <h2 id="pause-title">Holding Altitude</h2>
+        <div class="stat-row">
+          <div class="stat-box"><span>Score</span><strong id="pause-score">0</strong></div>
+          <div class="stat-box"><span>Time Left</span><strong id="pause-time">65s</strong></div>
+        </div>
         <div class="btn-stack">
           <button id="resume-btn" class="btn-primary" type="button">Resume Flight</button>
           <button id="restart-btn" class="btn-secondary" type="button">Restart Sector</button>
+          <button id="pause-settings-btn" class="btn-secondary" type="button">Settings</button>
           <button id="menu-btn" class="btn-secondary" type="button">Main Menu</button>
         </div>
       </div>
     </section>
 
-    <!-- Sector Clear -->
-    <section id="clear-screen" class="overlay hidden">
+    <!-- Sector Clear Transition -->
+    <section id="clear-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="clear-title">
       <div class="card compact-card">
         <div id="clear-eyebrow" class="eyebrow">WEATHER-VANE FREED</div>
         <h2 id="clear-title">Sector 1 Clear</h2>
@@ -122,35 +421,50 @@
       </div>
     </section>
 
-    <!-- Victory -->
-    <section id="victory-screen" class="overlay hidden">
+    <!-- ================================================================
+         9. VICTORY SCREEN
+         ================================================================ -->
+    <section id="victory-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="vic-title">
       <div class="card compact-card">
         <div class="eyebrow">SKIES REOPENED</div>
-        <h2>The Sovereign Spire Shines</h2>
+        <h2 id="vic-title">The Sovereign Spire Shines</h2>
         <p class="subtitle">Koa and Tiko outran the Cyclone Wall and freed the Cloudspire fleet.</p>
         <div class="stat-row">
           <div class="stat-box"><span>Final Score</span><strong id="victory-score">0</strong></div>
           <div class="stat-box"><span>Best Score</span><strong id="victory-best">0</strong></div>
         </div>
+        <div class="stat-row">
+          <div class="stat-box"><span>Credits Earned</span><strong id="victory-credits" class="brass-text">+0</strong></div>
+          <div class="stat-box"><span>Sails Left</span><strong id="victory-sails">3</strong></div>
+        </div>
         <div class="btn-stack">
           <button id="endless-btn" class="btn-primary" type="button">Enter Endless Gale</button>
-          <button id="victory-menu-btn" class="btn-secondary" type="button">Play Again</button>
+          <button class="btn-secondary" type="button" data-nav="shop">Visit Shop</button>
+          <button id="victory-menu-btn" class="btn-secondary" type="button">Main Menu</button>
         </div>
       </div>
     </section>
 
-    <!-- Game Over -->
-    <section id="gameover-screen" class="overlay hidden">
+    <!-- ================================================================
+         10. GAME-OVER SCREEN
+         ================================================================ -->
+    <section id="gameover-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="go-title">
       <div class="card compact-card">
         <div class="eyebrow">CAUGHT IN THE GALE</div>
-        <h2>Kite Grounded</h2>
+        <h2 id="go-title">Kite Grounded</h2>
         <p id="go-copy" class="subtitle">Reached Sector 1 · Breeze Channel</p>
         <div class="stat-row">
           <div class="stat-box"><span>Score</span><strong id="go-score">0</strong></div>
           <div class="stat-box"><span>Best Score</span><strong id="go-best">0</strong></div>
         </div>
+        <div class="stat-row">
+          <div class="stat-box"><span>Credits Earned</span><strong id="go-credits" class="brass-text">+0</strong></div>
+          <div class="stat-box"><span>Gates Cleared</span><strong id="go-gates">0</strong></div>
+        </div>
         <div class="btn-stack">
           <button id="retry-btn" class="btn-primary" type="button">Launch Again</button>
+          <button class="btn-secondary" type="button" data-nav="levels">Level Selection</button>
+          <button class="btn-secondary" type="button" data-nav="shop">Upgrade Shop</button>
           <button id="go-menu-btn" class="btn-secondary" type="button">Main Menu</button>
         </div>
       </div>

@@ -47,6 +47,11 @@
 
       const map = {
         [STATES.TITLE]: this.overlays.title,
+        [STATES.DASHBOARD]: this.overlays.dashboard,
+        [STATES.LEVEL_SELECT]: this.overlays.levelSelect,
+        [STATES.SHOP]: this.overlays.shop,
+        [STATES.INSTRUCTIONS]: this.overlays.instructions,
+        [STATES.SETTINGS]: this.overlays.settings,
         [STATES.PAUSED]: this.overlays.pause,
         [STATES.SECTOR_CLEAR]: this.overlays.clear,
         [STATES.VICTORY]: this.overlays.victory,

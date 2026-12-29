@@ -20,6 +20,7 @@
       this.diffKey = 'normal';
       this.score = 0;
       this.bestScore = loadNumber(STORAGE_KEY, 0);
+      this.runCredits = 0;
       this.combo = 1;
       this.comboTimer = 0;
       this.elapsed = 0;
@@ -27,6 +28,12 @@
       this.camX = 0;
       this.camY = 0;
       this.lastTs = performance.now();
+
+      this.save = this.loadSave();
+      this.settings = this.loadSettings();
+      this.settingsReturn = STATES.TITLE;
+      this.audio.setVolume(this.settings.volume / 100);
+      if (!this.settings.sfx && !this.audio.muted) this.audio.toggleMute();
 
       this.keys = new Set();
       this.particles = [];
@@ -39,13 +46,108 @@
 
       this.bindEvents();
       this.level.loadSector(0, this.getDiff(), false);
-      this.ui.bestVal.textContent = String(this.bestScore);
+      this.syncMetaUI();
       this.updateHUD();
       requestAnimationFrame((ts) => this.loop(ts));
     }
 
+    loadSave() {
+      try {
+        const raw = localStorage.getItem(Sunspindle.Config.SAVE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          return {
+            credits: Number(p.credits) || 0,
+            gatesTotal: Number(p.gatesTotal) || 0,
+            cargoTotal: Number(p.cargoTotal) || 0,
+            flights: Number(p.flights) || 0,
+            clearedSectors: Number(p.clearedSectors) || 0,
+            upgrades: Object.assign({ extraSail: 0, gustBonus: 0, grappleRange: 0, timeExtend: 0 }, p.upgrades || {}),
+          };
+        }
+      } catch {}
+      return { credits: 0, gatesTotal: 0, cargoTotal: 0, flights: 0, clearedSectors: 0, upgrades: { extraSail: 0, gustBonus: 0, grappleRange: 0, timeExtend: 0 } };
+    }
+
+    persistSave() {
+      try { localStorage.setItem(Sunspindle.Config.SAVE_KEY, JSON.stringify(this.save)); } catch {}
+    }
+
+    loadSettings() {
+      try {
+        const raw = localStorage.getItem(Sunspindle.Config.SETTINGS_KEY);
+        if (raw) {
+          const s = JSON.parse(raw);
+          return { volume: clamp(Number(s.volume ?? 80), 0, 100), sfx: s.sfx !== false, shake: s.shake !== false, popups: s.popups !== false };
+        }
+      } catch {}
+      return { volume: 80, sfx: true, shake: true, popups: true };
+    }
+
+    persistSettings() {
+      try { localStorage.setItem(Sunspindle.Config.SETTINGS_KEY, JSON.stringify(this.settings)); } catch {}
+    }
+
     getDiff() {
-      return DIFFICULTIES[this.diffKey] || DIFFICULTIES.normal;
+      const base = DIFFICULTIES[this.diffKey] || DIFFICULTIES.normal;
+      const gustMult = 1 + (this.save.upgrades.gustBonus || 0) * 0.25;
+      const timeBonus = base.timeBonus + (this.save.upgrades.timeExtend || 0) * 8;
+      return { ...base, gustRegen: base.gustRegen * gustMult, timeBonus };
+    }
+
+    getMaxSails() {
+      return PLAYER.MAX_SAILS + (this.save.upgrades.extraSail || 0);
+    }
+
+    syncMetaUI() {
+      const s = this.save;
+      this.ui.bestVal.textContent = String(this.bestScore);
+      if (this.ui.menuCredits) this.ui.menuCredits.textContent = String(s.credits);
+      if (this.ui.hudCredits) this.ui.hudCredits.textContent = String(s.credits);
+      if (this.ui.shopCredits) this.ui.shopCredits.textContent = String(s.credits);
+      if (this.ui.dashCredits) this.ui.dashCredits.textContent = String(s.credits);
+      if (this.ui.dashBest) this.ui.dashBest.textContent = String(this.bestScore);
+      if (this.ui.dashGates) this.ui.dashGates.textContent = String(s.gatesTotal);
+      if (this.ui.dashCargo) this.ui.dashCargo.textContent = String(s.cargoTotal);
+      if (this.ui.dashFlights) this.ui.dashFlights.textContent = String(s.flights);
+      if (this.ui.dashProgressText) {
+        const c = Math.min(SECTORS.length, s.clearedSectors);
+        this.ui.dashProgressText.textContent = `${c} / ${SECTORS.length} Sectors Freed`;
+        if (this.ui.dashProgressBar) this.ui.dashProgressBar.style.width = `${Math.round((c / SECTORS.length) * 100)}%`;
+      }
+      if (this.ui.dashRank) {
+        this.ui.dashRank.textContent = `Rank: ${s.clearedSectors >= 3 ? 'Spire Captain' : s.gatesTotal >= 12 ? 'Tailwind Ace' : 'Breeze Runner'}`;
+      }
+
+      Object.keys(Sunspindle.Config.UPGRADES).forEach((key) => {
+        const cfg = Sunspindle.Config.UPGRADES[key];
+        const lvl = s.upgrades[key] || 0;
+        const lvlEl = document.getElementById(`lvl-${key}`);
+        if (lvlEl) lvlEl.textContent = `Lv ${lvl} / ${cfg.maxLevel}`;
+        const btn = document.querySelector(`.buy-upgrade-btn[data-upgrade="${key}"]`);
+        if (btn) {
+          if (lvl >= cfg.maxLevel) { btn.textContent = 'Maxed'; btn.disabled = true; }
+          else {
+            const cost = cfg.costs[lvl];
+            btn.textContent = `Buy · ${cost} CR`;
+            btn.disabled = s.credits < cost;
+          }
+        }
+      });
+    }
+
+    navigate(key) {
+      this.syncMetaUI();
+      if (key === 'settings') this.settingsReturn = this.states.is(STATES.PAUSED) ? STATES.PAUSED : STATES.TITLE;
+      const map = {
+        title: STATES.TITLE,
+        dashboard: STATES.DASHBOARD,
+        levels: STATES.LEVEL_SELECT,
+        shop: STATES.SHOP,
+        instructions: STATES.INSTRUCTIONS,
+        settings: STATES.SETTINGS,
+      };
+      this.states.transition(map[key] || STATES.TITLE);
     }
 
     persistBest() {
@@ -59,15 +161,21 @@
     startRun(sectorIndex = 0, endless = false) {
       this.audio.unlock();
       this.score = 0;
+      this.runCredits = 0;
+      this.save.flights += 1;
+      this.persistSave();
       this.combo = 1;
       this.comboTimer = 0;
       this.particles = [];
       this.popups = [];
       this.player.reset(true);
+      this.player.setGrappleBonus(this.save.upgrades.grappleRange || 0);
+      this.player.sails = this.getMaxSails();
       this.level.loadSector(sectorIndex, this.getDiff(), endless);
       this.camX = this.player.x;
       this.camY = this.player.y;
       this.states.transition(STATES.PLAYING);
+      this.syncMetaUI();
       this.updateHUD();
     }
 
@@ -134,10 +242,22 @@
       this.persistBest();
 
       if (this.level.isFinalCampaignSector()) {
+        this.save.clearedSectors = Math.max(this.save.clearedSectors, SECTORS.length);
+        this.save.credits += 60;
+        this.runCredits += 60;
+        this.persistSave();
         this.ui.victoryScore.textContent = String(Math.floor(this.score));
         this.ui.victoryBest.textContent = String(this.bestScore);
+        if (this.ui.victoryCredits) this.ui.victoryCredits.textContent = `+${this.runCredits}`;
+        if (this.ui.victorySails) this.ui.victorySails.textContent = String(this.player.sails);
         this.states.transition(STATES.VICTORY);
       } else {
+        if (!this.level.endlessMode) {
+          this.save.clearedSectors = Math.max(this.save.clearedSectors, this.level.sectorIndex + 1);
+        }
+        this.save.credits += 40;
+        this.runCredits += 40;
+        this.persistSave();
         this.ui.clearEyebrow.textContent = `${this.level.currentSector.name} FREED`;
         this.ui.clearTitle.textContent = this.level.endlessMode
           ? `Wave ${this.level.sectorIndex - SECTORS.length + 1} Clear`
@@ -151,9 +271,12 @@
 
     endGame() {
       this.persistBest();
+      this.persistSave();
       this.ui.goCopy.textContent = `Reached ${this.level.getLabel()}`;
       this.ui.goScore.textContent = String(Math.floor(this.score));
       this.ui.goBest.textContent = String(this.bestScore);
+      if (this.ui.goCredits) this.ui.goCredits.textContent = `+${this.runCredits}`;
+      if (this.ui.goGates) this.ui.goGates.textContent = String(this.level.gatesCleared);
       this.states.transition(STATES.GAME_OVER);
     }
 
@@ -189,6 +312,10 @@
         if (!g.cleared && dist(this.player.x, this.player.y, g.x, g.y) < g.r + 16) {
           g.cleared = true;
           this.level.gatesCleared += 1;
+          this.save.gatesTotal += 1;
+          this.save.credits += 15;
+          this.runCredits += 15;
+          this.persistSave();
           this.combo = Math.min(8, this.combo + 1);
           this.comboTimer = 4.5;
           this.player.gust = Math.min(PLAYER.MAX_GUST, this.player.gust + 35);
@@ -207,6 +334,10 @@
         if (!c.collected && dist(this.player.x, this.player.y, c.x, c.y + Math.sin(c.bob) * 6) < 34) {
           c.collected = true;
           this.level.cargoCleared += 1;
+          this.save.cargoTotal += 1;
+          this.save.credits += 20;
+          this.runCredits += 20;
+          this.persistSave();
           const pts = Math.round(110 * this.combo * diff.scoreMult);
           this.score += pts;
           this.audio.playCargo();
@@ -272,7 +403,8 @@
 
     updateHUD() {
       this.ui.sailHearts.innerHTML = '';
-      for (let i = 0; i < PLAYER.MAX_SAILS; i++) {
+      const totalSails = this.getMaxSails();
+      for (let i = 0; i < totalSails; i++) {
         const d = document.createElement('span');
         d.className = `sail-dot${i < this.player.sails ? '' : ' lost'}`;
         this.ui.sailHearts.appendChild(d);
@@ -285,6 +417,9 @@
       this.ui.timerVal.textContent = `${Math.max(0, Math.ceil(this.level.timeLeft))}s`;
       this.ui.timerChip.classList.toggle('urgent', this.level.timeLeft <= 12);
       this.ui.scoreVal.textContent = String(Math.floor(this.score));
+      if (this.ui.hudCredits) this.ui.hudCredits.textContent = String(this.save.credits);
+      if (this.ui.pauseScore) this.ui.pauseScore.textContent = String(Math.floor(this.score));
+      if (this.ui.pauseTime) this.ui.pauseTime.textContent = `${Math.max(0, Math.ceil(this.level.timeLeft))}s`;
     }
 
     loop(ts) {
@@ -296,10 +431,10 @@
         player: this.player,
         camX: this.camX,
         camY: this.camY,
-        shake: this.shake,
+        shake: this.settings.shake ? this.shake : 0,
         elapsed: this.elapsed,
         particles: this.particles,
-        popups: this.popups,
+        popups: this.settings.popups ? this.popups : [],
       });
       requestAnimationFrame((nextTs) => this.loop(nextTs));
     }
@@ -353,14 +488,93 @@
       });
 
       this.ui.startBtn.addEventListener('click', () => this.startRun(0, false));
+      if (this.ui.navEndlessBtn) this.ui.navEndlessBtn.addEventListener('click', () => this.startRun(SECTORS.length, true));
+      if (this.ui.dashPlayBtn) this.ui.dashPlayBtn.addEventListener('click', () => this.startRun(0, false));
+      if (this.ui.instPlayBtn) this.ui.instPlayBtn.addEventListener('click', () => this.startRun(0, false));
       this.ui.resumeBtn.addEventListener('click', () => this.states.togglePause());
       this.ui.restartBtn.addEventListener('click', () => this.startRun(this.level.sectorIndex, this.level.endlessMode));
-      this.ui.menuBtn.addEventListener('click', () => this.states.transition(STATES.TITLE));
+      if (this.ui.pauseSettingsBtn) this.ui.pauseSettingsBtn.addEventListener('click', () => this.navigate('settings'));
+      this.ui.menuBtn.addEventListener('click', () => this.navigate('title'));
       this.ui.retryBtn.addEventListener('click', () => this.startRun(this.level.sectorIndex, this.level.endlessMode));
-      this.ui.goMenuBtn.addEventListener('click', () => this.states.transition(STATES.TITLE));
-      this.ui.victoryMenuBtn.addEventListener('click', () => this.states.transition(STATES.TITLE));
+      this.ui.goMenuBtn.addEventListener('click', () => this.navigate('title'));
+      this.ui.victoryMenuBtn.addEventListener('click', () => this.navigate('title'));
       this.ui.nextBtn.addEventListener('click', () => this.advanceSector(false));
       this.ui.endlessBtn.addEventListener('click', () => this.advanceSector(true));
+
+      document.querySelectorAll('[data-nav]').forEach((btn) => {
+        btn.addEventListener('click', () => this.navigate(btn.dataset.nav));
+      });
+
+      document.querySelectorAll('.launch-sector-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const val = btn.dataset.sector;
+          if (val === 'endless') this.startRun(SECTORS.length, true);
+          else this.startRun(Number(val) || 0, false);
+        });
+      });
+
+      document.querySelectorAll('.buy-upgrade-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.upgrade;
+          const cfg = Sunspindle.Config.UPGRADES[key];
+          if (!cfg) return;
+          const lvl = this.save.upgrades[key] || 0;
+          if (lvl >= cfg.maxLevel) return;
+          const cost = cfg.costs[lvl];
+          if (this.save.credits < cost) return;
+          this.save.credits -= cost;
+          this.save.upgrades[key] = lvl + 1;
+          this.persistSave();
+          this.audio.playGate(3);
+          this.syncMetaUI();
+        });
+      });
+
+      if (this.ui.settingVolume) {
+        this.ui.settingVolume.value = String(this.settings.volume);
+        this.ui.settingVolume.addEventListener('input', (e) => {
+          this.settings.volume = clamp(Number(e.target.value), 0, 100);
+          this.audio.setVolume(this.settings.volume / 100);
+          this.persistSettings();
+        });
+      }
+      if (this.ui.settingSfx) {
+        this.ui.settingSfx.checked = this.settings.sfx;
+        this.ui.settingSfx.addEventListener('change', (e) => {
+          this.settings.sfx = e.target.checked;
+          if (this.audio.muted === this.settings.sfx) this.audio.toggleMute();
+          this.persistSettings();
+        });
+      }
+      if (this.ui.settingShake) {
+        this.ui.settingShake.checked = this.settings.shake;
+        this.ui.settingShake.addEventListener('change', (e) => {
+          this.settings.shake = e.target.checked;
+          this.persistSettings();
+        });
+      }
+      if (this.ui.settingPopups) {
+        this.ui.settingPopups.checked = this.settings.popups;
+        this.ui.settingPopups.addEventListener('change', (e) => {
+          this.settings.popups = e.target.checked;
+          this.persistSettings();
+        });
+      }
+      if (this.ui.settingsDoneBtn) {
+        this.ui.settingsDoneBtn.addEventListener('click', () => {
+          this.persistSettings();
+          this.states.transition(this.settingsReturn || STATES.TITLE);
+        });
+      }
+      if (this.ui.resetSaveBtn) {
+        this.ui.resetSaveBtn.addEventListener('click', () => {
+          this.bestScore = 0;
+          saveNumber(STORAGE_KEY, 0);
+          this.save = { credits: 0, gatesTotal: 0, cargoTotal: 0, flights: 0, clearedSectors: 0, upgrades: { extraSail: 0, gustBonus: 0, grappleRange: 0, timeExtend: 0 } };
+          this.persistSave();
+          this.syncMetaUI();
+        });
+      }
       this.ui.muteBtn.addEventListener('click', () => {
         this.audio.unlock();
         this.audio.toggleMute();

@@ -9,14 +9,28 @@
     HALF_W: 900,
     HALF_H: 520,
     STORAGE_KEY: 'sunspindle_project_best_v1',
+    SAVE_KEY: 'sunspindle_project_save_v2',
+    SETTINGS_KEY: 'sunspindle_project_settings_v1',
 
     STATES: Object.freeze({
       TITLE: 'title',
+      DASHBOARD: 'dashboard',
+      LEVEL_SELECT: 'levels',
+      SHOP: 'shop',
+      INSTRUCTIONS: 'instructions',
+      SETTINGS: 'settings',
       PLAYING: 'playing',
       PAUSED: 'paused',
       SECTOR_CLEAR: 'clear',
       VICTORY: 'victory',
       GAME_OVER: 'gameover',
+    }),
+
+    UPGRADES: Object.freeze({
+      extraSail: { maxLevel: 2, costs: [120, 240] },
+      gustBonus: { maxLevel: 3, costs: [80, 140, 220] },
+      grappleRange: { maxLevel: 3, costs: [90, 155, 235] },
+      timeExtend: { maxLevel: 3, costs: [100, 170, 260] },
     }),
 
     PLAYER: Object.freeze({

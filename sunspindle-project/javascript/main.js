@@ -17,10 +17,40 @@
       timerVal,
       timerChip: timerVal.parentElement,
       scoreVal: byId('score-val'),
+      hudCredits: byId('hud-credits'),
       bestVal: byId('best-val'),
+      menuCredits: byId('menu-credits'),
       muteBtn: byId('mute-btn'),
       pauseBtn: byId('pause-btn'),
 
+      // Dashboard
+      dashRank: byId('dash-rank'),
+      dashCredits: byId('dash-credits'),
+      dashBest: byId('dash-best'),
+      dashGates: byId('dash-gates'),
+      dashCargo: byId('dash-cargo'),
+      dashFlights: byId('dash-flights'),
+      dashProgressText: byId('dash-progress-text'),
+      dashProgressBar: byId('dash-progress-bar'),
+      dashPlayBtn: byId('dash-play-btn'),
+
+      // Shop
+      shopCredits: byId('shop-credits'),
+
+      // Pause
+      pauseScore: byId('pause-score'),
+      pauseTime: byId('pause-time'),
+      pauseSettingsBtn: byId('pause-settings-btn'),
+
+      // Settings
+      settingVolume: byId('setting-volume'),
+      settingSfx: byId('setting-sfx'),
+      settingShake: byId('setting-shake'),
+      settingPopups: byId('setting-popups'),
+      resetSaveBtn: byId('reset-save-btn'),
+      settingsDoneBtn: byId('settings-done-btn'),
+
+      // Clear / Victory / Game Over
       clearEyebrow: byId('clear-eyebrow'),
       clearTitle: byId('clear-title'),
       clearScore: byId('clear-score'),
@@ -29,11 +59,19 @@
 
       victoryScore: byId('victory-score'),
       victoryBest: byId('victory-best'),
+      victoryCredits: byId('victory-credits'),
+      victorySails: byId('victory-sails'),
+
       goCopy: byId('go-copy'),
       goScore: byId('go-score'),
       goBest: byId('go-best'),
+      goCredits: byId('go-credits'),
+      goGates: byId('go-gates'),
 
+      // Action buttons
       startBtn: byId('start-btn'),
+      navEndlessBtn: byId('nav-endless-btn'),
+      instPlayBtn: byId('inst-play-btn'),
       resumeBtn: byId('resume-btn'),
       restartBtn: byId('restart-btn'),
       menuBtn: byId('menu-btn'),
@@ -44,6 +82,11 @@
 
       overlays: {
         title: byId('title-screen'),
+        dashboard: byId('dashboard-screen'),
+        levelSelect: byId('level-select-screen'),
+        shop: byId('shop-screen'),
+        instructions: byId('instructions-screen'),
+        settings: byId('settings-screen'),
         pause: byId('pause-screen'),
         clear: byId('clear-screen'),
         victory: byId('victory-screen'),

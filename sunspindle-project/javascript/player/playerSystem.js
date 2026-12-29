@@ -11,7 +11,12 @@
    */
   class PlayerSystem {
     constructor() {
+      this.grappleRange = PLAYER.GRAPPLE_RANGE;
       this.reset(true);
+    }
+
+    setGrappleBonus(levels = 0) {
+      this.grappleRange = PLAYER.GRAPPLE_RANGE + levels * 55;
     }
 
     reset(fullReset = false) {
@@ -137,7 +142,7 @@
 
     engageGrapple(anchors) {
       let best = null;
-      let bestD = PLAYER.GRAPPLE_RANGE;
+      let bestD = this.grappleRange;
       for (const a of anchors) {
         const d = dist(this.x, this.y, a.x, a.y);
         if (d < bestD) {
