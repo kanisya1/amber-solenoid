@@ -290,7 +290,7 @@
 
       if (this.states.is(STATES.TITLE)) {
         this.camX = Math.sin(this.elapsed * 0.25) * 90;
-        this.camY = Math.cos(this.elapsed * 0.2) * 30;
+        this.camY = 120 + Math.cos(this.elapsed * 0.2) * 20;
         return;
       }
       if (!this.states.is(STATES.PLAYING)) return;
@@ -308,12 +308,37 @@
         if (this.comboTimer <= 0) this.combo = 1;
       }
 
-      this.player.update(dt, this.keys, diff, this.level.thermals);
+      this.player.update(dt, this.keys, diff, this.level.thermals, this.level.platforms, {
+        onJump: (isDouble) => {
+          this.audio.playJump(isDouble);
+          burstParticles(this.particles, this.player.x, this.player.y - 2, isDouble ? 10 : 6, isDouble ? '#8afff5' : '#fff5e0', 25, 95);
+        },
+        onLand: (impact) => {
+          this.audio.playLand(impact);
+          burstParticles(this.particles, this.player.x, this.player.y, Math.round(5 + impact * 7), '#f5d9b2', 25, 95 + impact * 45);
+        },
+      });
+
+      // Subtle running dust puffs
+      if (this.player.animState === 'run' && Math.random() < 0.22) {
+        this.particles.push({
+          x: this.player.x - this.player.facing * 6,
+          y: this.player.y - 2,
+          vx: -this.player.facing * (18 + Math.random() * 28),
+          vy: -10 - Math.random() * 20,
+          r: 2 + Math.random() * 1.5,
+          life: 0.28,
+          max: 0.28,
+          color: '#f5d9b2',
+        });
+      }
+
+      const pc = this.player.getCenter();
 
       // Wind-Gates
       for (const g of this.level.gates) {
         g.rot += dt * 1.4;
-        if (!g.cleared && dist(this.player.x, this.player.y, g.x, g.y) < g.r + 16) {
+        if (!g.cleared && dist(pc.x, pc.y, g.x, g.y) < g.r + 18) {
           g.cleared = true;
           this.level.gatesCleared += 1;
           this.save.gatesTotal += 1;
@@ -335,7 +360,7 @@
       // Cargo Satchels
       for (const c of this.level.cargos) {
         c.bob += dt * 3;
-        if (!c.collected && dist(this.player.x, this.player.y, c.x, c.y + Math.sin(c.bob) * 6) < 34) {
+        if (!c.collected && dist(pc.x, pc.y, c.x, c.y + Math.sin(c.bob) * 6) < 36) {
           c.collected = true;
           this.level.cargoCleared += 1;
           this.save.cargoTotal += 1;
@@ -358,11 +383,11 @@
           h.x += h.vx * diff.hazardSpeed * dt;
           h.y += h.vy * diff.hazardSpeed * dt;
           if (h.x < -HALF_W + 40 || h.x > HALF_W - 40) h.vx *= -1;
-          if (h.y < -HALF_H + 40 || h.y > HALF_H - 40) h.vy *= -1;
+          if (h.y < -HALF_H + 40 || h.y > Sunspindle.Config.GROUND_Y - 36) h.vy *= -1;
         } else {
           h.wing += dt * 11;
-          if (dist(h.x, h.y, this.player.x, this.player.y) < 340) {
-            const ang = Math.atan2(this.player.y - h.y, this.player.x - h.x);
+          if (dist(h.x, h.y, pc.x, pc.y) < 340) {
+            const ang = Math.atan2(pc.y - h.y, pc.x - h.x);
             h.vx += Math.cos(ang) * 190 * diff.hazardSpeed * dt;
             h.vy += Math.sin(ang) * 190 * diff.hazardSpeed * dt;
           }
@@ -370,14 +395,14 @@
           const hMax = 210 * diff.hazardSpeed;
           if (hs > hMax) { h.vx = (h.vx / hs) * hMax; h.vy = (h.vy / hs) * hMax; }
           h.x = clamp(h.x + h.vx * dt, -HALF_W + 30, HALF_W - 30);
-          h.y = clamp(h.y + h.vy * dt, -HALF_H + 30, HALF_H - 30);
+          h.y = clamp(h.y + h.vy * dt, -HALF_H + 30, Sunspindle.Config.GROUND_Y - 32);
         }
 
-        if (dist(this.player.x, this.player.y, h.x, h.y) < h.r + 14) {
+        if (dist(pc.x, pc.y, h.x, h.y) < h.r + 16) {
           this.hurtPlayer(h.type === 'crow' ? 'IRON-CROW' : 'CINDER-SQUALL');
-          const ang = Math.atan2(this.player.y - h.y, this.player.x - h.x);
+          const ang = Math.atan2(pc.y - h.y, pc.x - h.x);
           this.player.vx = Math.cos(ang) * 320;
-          this.player.vy = Math.sin(ang) * 320;
+          this.player.vy = Math.sin(ang) * 260;
         }
       }
 
@@ -461,7 +486,10 @@
         this.audio.unlock();
         const fresh = !this.keys.has(e.code);
         this.keys.add(e.code);
-        if (fresh && e.code === 'Space') this.triggerBoost();
+        if (fresh && (e.code === 'Space' || e.code === 'KeyW' || e.code === 'ArrowUp')) {
+          if (this.states.is(STATES.PLAYING)) this.player.queueJump(this.keys);
+        }
+        if (fresh && e.code === 'KeyF') this.triggerBoost();
         if (fresh && (e.code === 'KeyE' || e.code === 'ShiftLeft' || e.code === 'ShiftRight')) this.toggleGrapple(true);
         if (fresh && e.code === 'KeyM') this.audio.toggleMute();
         if (fresh && (e.code === 'KeyP' || e.code === 'Escape')) this.states.togglePause();
@@ -469,6 +497,7 @@
 
       window.addEventListener('keyup', (e) => {
         this.keys.delete(e.code);
+        if (e.code === 'Space' || e.code === 'KeyW' || e.code === 'ArrowUp') this.player.releaseJump();
         if (e.code === 'KeyE' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.toggleGrapple(false);
       });
 

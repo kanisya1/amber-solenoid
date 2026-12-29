@@ -59,6 +59,16 @@
       this.tone(480, 0.16, 'sine', 0.04, 860, 0.03);
     }
 
+    playJump(isDouble = false) {
+      if (isDouble) this.tone(360, 0.16, 'triangle', 0.055, 680);
+      else this.tone(250, 0.14, 'sine', 0.05, 510);
+    }
+
+    playLand(intensity = 0.6) {
+      const vol = 0.025 + Math.min(1, intensity) * 0.045;
+      this.tone(135, 0.11, 'triangle', vol, 62);
+    }
+
     playGrapple() {
       this.tone(520, 0.11, 'square', 0.045, 780);
     }
