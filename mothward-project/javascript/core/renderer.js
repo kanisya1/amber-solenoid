@@ -55,7 +55,7 @@
 
       this.drawPlatforms(level.platforms, pal);
       this.drawHearth(time);
-      this.drawPylons(level.pylons, time);
+      this.drawPylons(level.pylons, player, time);
       this.drawDust(level.dustMotes, time);
       this.drawWaves(waves);
       this.drawMoths(level.moths);
@@ -228,8 +228,9 @@
       ctx.fill();
     }
 
-    drawPylons(pylons, time) {
+    drawPylons(pylons, player, time) {
       const { ctx } = this;
+      const pc = player ? player.getCenter() : null;
       for (const p of pylons) {
         const py = p.y - 36;
         if (p.lit) {
@@ -284,6 +285,23 @@
         ctx.beginPath();
         ctx.arc(p.x, py, p.lit ? 7.5 : 5, 0, Math.PI * 2);
         ctx.fill();
+
+        // Contextual [E] Rekindle prompt when Veyra is close
+        if (!p.lit && pc && Math.hypot(pc.x - p.x, pc.y - py) <= 98) {
+          const promptY = p.y - 78 + Math.sin(time * 4.5) * 3;
+          ctx.fillStyle = 'rgba(7, 20, 28, 0.86)';
+          ctx.strokeStyle = 'rgba(255, 217, 142, 0.72)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.roundRect(p.x - 42, promptY - 12, 84, 22, 11);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#fff4d4';
+          ctx.font = '700 11px "Segoe UI", system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('[E] Rekindle', p.x, promptY + 3);
+        }
       }
     }
 

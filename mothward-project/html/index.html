@@ -64,15 +64,29 @@
         </div>
       </header>
 
+      <!-- Mobile Touch Controls (auto-shown on touch / narrow viewports) -->
+      <div id="touch-controls" class="touch-controls" aria-label="Touch controls">
+        <div class="touch-pad-left">
+          <button id="touch-left" class="touch-btn" type="button" aria-label="Move Left">◀</button>
+          <button id="touch-down" class="touch-btn touch-btn-sm" type="button" aria-label="Drop through ledge">▼</button>
+          <button id="touch-right" class="touch-btn" type="button" aria-label="Move Right">▶</button>
+        </div>
+        <div class="touch-pad-right">
+          <button id="touch-interact" class="touch-btn touch-btn-interact" type="button" aria-label="Interact or Flare Pulse">E</button>
+          <button id="touch-dash" class="touch-btn touch-btn-dash" type="button" aria-label="Gale Dash">⚡</button>
+          <button id="touch-jump" class="touch-btn touch-btn-jump" type="button" aria-label="Jump">▲</button>
+        </div>
+      </div>
+
       <footer class="hud-bottom-bar">
         <div class="ability-badges" aria-label="Ability readiness">
           <span id="dash-badge" class="ability-chip ready"><kbd>Shift</kbd> Dash</span>
-          <span id="flare-badge" class="ability-chip ready"><kbd>F</kbd> / Click Flare</span>
+          <span id="flare-badge" class="ability-chip ready"><kbd>E</kbd> / Click Flare</span>
         </div>
         <div class="hud-bottom-hint">
-          <span><kbd>A/D</kbd> Run</span>
-          <span><kbd>Space</kbd> / <kbd>W</kbd> Jump (×2)</span>
-          <span><kbd>S</kbd>+<kbd>Space</kbd> Drop</span>
+          <span><kbd>A/D</kbd> <kbd>←/→</kbd> Move</span>
+          <span><kbd>Space</kbd> <kbd>W</kbd> <kbd>↑</kbd> Jump</span>
+          <span><kbd>E</kbd> Interact / Flare</span>
           <span><kbd>P</kbd> Pause</span>
         </div>
       </footer>
@@ -341,7 +355,8 @@
               <li><kbd>Space</kbd> / <kbd>W</kbd> / <kbd>↑</kbd> — Jump (press again mid-air to double jump)</li>
               <li><kbd>S</kbd> / <kbd>↓</kbd> + Jump — Drop through a terrace ledge</li>
               <li><kbd>Shift</kbd> / <kbd>Right Click</kbd> — Gale Dash (brief invulnerability)</li>
-              <li><kbd>F</kbd> / <kbd>E</kbd> / <kbd>Left Click</kbd> — Flare Pulse (repels shadows &amp; charges pylons)</li>
+              <li><kbd>E</kbd> / <kbd>F</kbd> / <kbd>Left Click</kbd> — Interact (rekindle pylons) &amp; Flare Pulse</li>
+              <li><strong>Touch:</strong> On-screen controls appear automatically on mobile devices</li>
               <li><kbd>P</kbd> / <kbd>Esc</kbd> — Pause run</li>
               <li><kbd>M</kbd> — Toggle sound</li>
             </ul>

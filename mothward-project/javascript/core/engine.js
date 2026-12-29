@@ -323,6 +323,37 @@
       }
     }
 
+    /**
+     * Context-sensitive interaction (E key / touch E button):
+     * - Near an unlit Chime-Pylon: gives an immediate Rekindle surge (free of oil if low).
+     * - Anywhere else: fires Flare Pulse to banish shadows & charge nearby pylons.
+     */
+    triggerInteract() {
+      if (!this.stateManager.is(STATES.PLAYING)) return;
+      const center = this.player.getCenter();
+      let interactedPylon = false;
+
+      for (const p of this.level.pylons) {
+        const py = p.y - 36;
+        if (!p.lit && dist(center.x, center.y, p.x, py) <= 98) {
+          interactedPylon = true;
+          p.charge = Math.min(100, p.charge + 52);
+          spawnParticleBurst(this.particles, p.x, py, 14, '#ffd98e', 40, 130, 0.25, 0.55);
+          this.audio.playMoth(3);
+          if (p.charge >= 100) {
+            this.ignitePylon(p);
+          } else {
+            addFloatingText(this.floatingTexts, p.x, py - 26, 'REKINDLING...', '#ffd98e', 12);
+          }
+          break;
+        }
+      }
+
+      if (!interactedPylon) {
+        this.triggerFlare();
+      }
+    }
+
     ignitePylon(p) {
       if (p.lit) return;
       p.lit = true;
@@ -750,6 +781,18 @@
     bindEvents() {
       window.addEventListener('resize', () => this.renderer.resize());
 
+      window.addEventListener('blur', () => {
+        this.keys.clear();
+        document.querySelectorAll('.touch-btn.pressed').forEach((b) => b.classList.remove('pressed'));
+      });
+
+      this.stateManager.subscribe((next) => {
+        if (next !== STATES.PLAYING) {
+          this.keys.clear();
+          document.querySelectorAll('.touch-btn.pressed').forEach((b) => b.classList.remove('pressed'));
+        }
+      });
+
       window.addEventListener('keydown', (e) => {
         if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
           e.preventDefault();
@@ -763,10 +806,11 @@
             this.player.queueJump(this.keys);
           }
         }
-        if (e.code === 'KeyF' || e.code === 'KeyE') this.triggerFlare();
-        if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.triggerDash();
-        if (e.code === 'KeyM') this.audio.toggleMute();
-        if (e.code === 'KeyP' || e.code === 'Escape') this.stateManager.togglePause();
+        if (isFirstPress && e.code === 'KeyE') this.triggerInteract();
+        if (isFirstPress && e.code === 'KeyF') this.triggerFlare();
+        if (isFirstPress && (e.code === 'ShiftLeft' || e.code === 'ShiftRight')) this.triggerDash();
+        if (isFirstPress && e.code === 'KeyM') this.audio.toggleMute();
+        if (isFirstPress && (e.code === 'KeyP' || e.code === 'Escape')) this.stateManager.togglePause();
       });
 
       window.addEventListener('keyup', (e) => {
@@ -775,6 +819,83 @@
           this.player.releaseJump();
         }
       });
+
+      // Mobile touch controls (multi-touch safe via Pointer Events)
+      const bindHoldKey = (el, keyCode) => {
+        if (!el) return;
+        const press = (e) => {
+          e.preventDefault();
+          this.audio.unlock();
+          el.classList.add('pressed');
+          if (el.setPointerCapture) {
+            try { el.setPointerCapture(e.pointerId); } catch {}
+          }
+          this.keys.add(keyCode);
+        };
+        const release = (e) => {
+          e.preventDefault();
+          el.classList.remove('pressed');
+          this.keys.delete(keyCode);
+        };
+        el.addEventListener('pointerdown', press);
+        el.addEventListener('pointerup', release);
+        el.addEventListener('pointercancel', release);
+        el.addEventListener('pointerleave', release);
+      };
+
+      bindHoldKey(this.ui.touchLeft, 'ArrowLeft');
+      bindHoldKey(this.ui.touchRight, 'ArrowRight');
+      bindHoldKey(this.ui.touchDown, 'ArrowDown');
+
+      if (this.ui.touchJump) {
+        const el = this.ui.touchJump;
+        el.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          this.audio.unlock();
+          el.classList.add('pressed');
+          if (el.setPointerCapture) {
+            try { el.setPointerCapture(e.pointerId); } catch {}
+          }
+          if (this.stateManager.is(STATES.PLAYING)) {
+            this.player.queueJump(this.keys);
+          }
+        });
+        const releaseJumpTouch = (e) => {
+          e.preventDefault();
+          el.classList.remove('pressed');
+          this.player.releaseJump();
+        };
+        el.addEventListener('pointerup', releaseJumpTouch);
+        el.addEventListener('pointercancel', releaseJumpTouch);
+      }
+
+      if (this.ui.touchDash) {
+        const el = this.ui.touchDash;
+        el.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          this.audio.unlock();
+          el.classList.add('pressed');
+          this.triggerDash();
+        });
+        const clearDash = () => el.classList.remove('pressed');
+        el.addEventListener('pointerup', clearDash);
+        el.addEventListener('pointercancel', clearDash);
+        el.addEventListener('pointerleave', clearDash);
+      }
+
+      if (this.ui.touchInteract) {
+        const el = this.ui.touchInteract;
+        el.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          this.audio.unlock();
+          el.classList.add('pressed');
+          this.triggerInteract();
+        });
+        const clearInteract = () => el.classList.remove('pressed');
+        el.addEventListener('pointerup', clearInteract);
+        el.addEventListener('pointercancel', clearInteract);
+        el.addEventListener('pointerleave', clearInteract);
+      }
 
       this.ui.canvas.addEventListener('mousedown', (e) => {
         this.audio.unlock();

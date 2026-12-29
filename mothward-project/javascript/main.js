@@ -19,6 +19,15 @@
       flareBadge: byId('flare-badge'),
       muteBtn: byId('mute-btn'),
       pauseBtn: byId('pause-btn'),
+
+      // Touch controls
+      touchLeft: byId('touch-left'),
+      touchRight: byId('touch-right'),
+      touchDown: byId('touch-down'),
+      touchJump: byId('touch-jump'),
+      touchDash: byId('touch-dash'),
+      touchInteract: byId('touch-interact'),
+
       bestScore: byId('best-score'),
       menuLumin: byId('menu-lumin'),
 
