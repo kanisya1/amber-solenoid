@@ -2,7 +2,7 @@
   'use strict';
 
   const Mothward = (window.Mothward = window.Mothward || {});
-  const { WORLD_W, WORLD_H, HALF_W, HALF_H, HEARTH_RADIUS, STORAGE_KEY, DIFFICULTIES, STAGES, STATES, PLAYER } =
+  const { WORLD_W, WORLD_H, HALF_W, HALF_H, GROUND_Y, HEARTH_RADIUS, STORAGE_KEY, DIFFICULTIES, STAGES, STATES, PLAYER } =
     Mothward.Config;
   const { clamp, dist, rand, loadNumber, saveNumber, spawnParticleBurst, addFloatingText } = Mothward.Helpers;
 
@@ -248,30 +248,32 @@
       if (!this.stateManager.is(STATES.PLAYING)) return;
       const diff = this.getDifficulty();
       const flareRadius = this.getFlareRadius(diff);
+      const center = this.player.getCenter();
       const result = this.player.tryConsumeFlare(diff);
       if (!result.ok) {
         if (result.reason === 'low_oil') {
-          addFloatingText(this.floatingTexts, this.player.x, this.player.y - 26, 'LOW OIL', '#ff9ab1', 12);
+          addFloatingText(this.floatingTexts, center.x, center.y - 32, 'LOW OIL', '#ff9ab1', 12);
         }
         return;
       }
 
       this.audio.playFlare();
       this.waves.push({
-        x: this.player.x,
-        y: this.player.y,
+        x: center.x,
+        y: center.y,
         r: 16,
         maxR: flareRadius,
         alpha: 0.95,
         color: '#9df7eb',
       });
-      spawnParticleBurst(this.particles, this.player.x, this.player.y, 16, '#b8fff5', 70, 210, 0.25, 0.55);
+      spawnParticleBurst(this.particles, center.x, center.y, 16, '#b8fff5', 70, 210, 0.25, 0.55);
       this.shake = Math.max(this.shake, 4);
 
       for (const p of this.level.pylons) {
-        if (!p.lit && dist(this.player.x, this.player.y, p.x, p.y) <= flareRadius + 36) {
+        const py = p.y - 36;
+        if (!p.lit && dist(center.x, center.y, p.x, py) <= flareRadius + 36) {
           p.charge = Math.min(100, p.charge + 48);
-          spawnParticleBurst(this.particles, p.x, p.y, 10, '#ffd98e', 40, 120);
+          spawnParticleBurst(this.particles, p.x, py, 10, '#ffd98e', 40, 120);
           if (p.charge >= 100) this.ignitePylon(p);
         }
       }
@@ -279,8 +281,8 @@
       let banished = 0;
       for (let i = this.level.enemies.length - 1; i >= 0; i--) {
         const e = this.level.enemies[i];
-        if (dist(this.player.x, this.player.y, e.x, e.y) <= flareRadius + e.radius) {
-          const ang = Math.atan2(e.y - this.player.y, e.x - this.player.x);
+        if (dist(center.x, center.y, e.x, e.y) <= flareRadius + e.radius) {
+          const ang = Math.atan2(e.y - center.y, e.x - center.x);
           if (e.type === 'weaver' && e.hp > 1) {
             e.hp -= 1;
             e.stun = 1.6;
@@ -303,8 +305,8 @@
         this.hitstop = 0.035;
         addFloatingText(
           this.floatingTexts,
-          this.player.x,
-          this.player.y - 34,
+          center.x,
+          center.y - 38,
           banished > 1 ? `×${banished} BANISHED +${pts}` : `+${pts}`,
           '#9df7eb',
           14
@@ -315,8 +317,9 @@
     triggerDash() {
       if (!this.stateManager.is(STATES.PLAYING)) return;
       if (this.player.tryDash(this.keys)) {
+        const c = this.player.getCenter();
         this.audio.playDash();
-        spawnParticleBurst(this.particles, this.player.x, this.player.y, 10, '#fff5e6', 30, 110, 0.18, 0.42);
+        spawnParticleBurst(this.particles, c.x, c.y, 10, '#fff5e6', 30, 110, 0.18, 0.42);
       }
     }
 
@@ -324,23 +327,24 @@
       if (p.lit) return;
       p.lit = true;
       p.charge = 100;
+      const py = p.y - 36;
       const bonus = Math.round(250 * this.getDifficulty().scoreMult);
       this.score += bonus;
       this.progress.lumin += 25;
       this.runLumin += 25;
       this.progress.pylonsTotal += 1;
       this.saveProgress();
-      this.player.oil = Math.min(PLAYER.MAX_OIL, this.player.oil + 25);
+      this.player.oil = Math.min(this.player.maxOil, this.player.oil + 25);
       this.audio.playPylonLit();
       this.shake = Math.max(this.shake, 7);
       this.hitstop = 0.04;
 
-      this.waves.push({ x: p.x, y: p.y, r: 18, maxR: 250, alpha: 1, color: '#ffd98e' });
-      spawnParticleBurst(this.particles, p.x, p.y, 28, '#ffd98e', 60, 220, 0.4, 0.9);
-      addFloatingText(this.floatingTexts, p.x, p.y - 36, `PYLON LIT +${bonus}`, '#ffd98e', 16);
+      this.waves.push({ x: p.x, y: py, r: 18, maxR: 250, alpha: 1, color: '#ffd98e' });
+      spawnParticleBurst(this.particles, p.x, py, 28, '#ffd98e', 60, 220, 0.4, 0.9);
+      addFloatingText(this.floatingTexts, p.x, py - 40, `PYLON LIT +${bonus}`, '#ffd98e', 16);
 
       for (let i = this.level.enemies.length - 1; i >= 0; i--) {
-        if (dist(p.x, p.y, this.level.enemies[i].x, this.level.enemies[i].y) < 220) {
+        if (dist(p.x, py, this.level.enemies[i].x, this.level.enemies[i].y) < 220) {
           spawnParticleBurst(this.particles, this.level.enemies[i].x, this.level.enemies[i].y, 12, '#9df7eb', 50, 160);
           this.level.enemies.splice(i, 1);
         }
@@ -421,8 +425,8 @@
       this.level.updateAmbient(dt);
 
       if (this.stateManager.is(STATES.TITLE)) {
-        this.camX = Math.cos(this.time * 0.22) * 55;
-        this.camY = Math.sin(this.time * 0.18) * 35;
+        this.camX = Math.cos(this.time * 0.22) * 85;
+        this.camY = 120 + Math.sin(this.time * 0.18) * 18;
         return;
       }
 
@@ -436,14 +440,57 @@
       const diff = this.getDifficulty();
       this.shake = Math.max(0, this.shake - dt * 24);
 
-      this.player.update(dt, this.keys, this.level.currentStage, diff, this.level.pylons, () => {
-        this.damagePlayer('OUT OF OIL');
+      this.player.update(dt, this.keys, this.level.currentStage, diff, this.level.pylons, this.level.platforms, {
+        onJump: (isDouble) => {
+          this.audio.playJump(isDouble);
+          spawnParticleBurst(
+            this.particles,
+            this.player.x,
+            this.player.y - 2,
+            isDouble ? 10 : 6,
+            isDouble ? '#b8fff5' : '#9ec4c8',
+            25,
+            95,
+            0.16,
+            0.36
+          );
+        },
+        onLand: (impact) => {
+          this.audio.playLand(impact);
+          spawnParticleBurst(
+            this.particles,
+            this.player.x,
+            this.player.y,
+            Math.round(5 + impact * 7),
+            '#a8d6d2',
+            25,
+            90 + impact * 50,
+            0.14,
+            0.34
+          );
+        },
+        onOutOfOil: () => this.damagePlayer('OUT OF OIL'),
       });
 
-      const targetCamX = clamp(this.player.x, -HALF_W + this.renderer.vw * 0.42, HALF_W - this.renderer.vw * 0.42);
-      const targetCamY = clamp(this.player.y, -HALF_H + this.renderer.vh * 0.42, HALF_H - this.renderer.vh * 0.42);
-      this.camX += (WORLD_W <= this.renderer.vw ? -this.camX : targetCamX - this.camX) * Math.min(1, dt * 6);
-      this.camY += (WORLD_H <= this.renderer.vh ? -this.camY : targetCamY - this.camY) * Math.min(1, dt * 6);
+      // Subtle running footstep dust puffs
+      if (this.player.animState === 'run' && Math.random() < 0.22) {
+        this.particles.push({
+          x: this.player.x - this.player.facing * 6,
+          y: this.player.y - 2,
+          vx: -this.player.facing * rand(15, 42),
+          vy: rand(-28, -6),
+          r: rand(1.6, 3.0),
+          life: 0.28,
+          maxLife: 0.28,
+          color: '#a8d6d2',
+        });
+      }
+
+      const maxCamX = Math.max(0, HALF_W - this.renderer.vw * 0.45);
+      const targetCamX = clamp(this.player.x, -maxCamX, maxCamX);
+      const targetCamY = clamp(this.player.y - 110, -140, 175);
+      this.camX += (targetCamX - this.camX) * Math.min(1, dt * 6.5);
+      this.camY += (targetCamY - this.camY) * Math.min(1, dt * 5.0);
 
       this.updatePylons(dt);
       this.updateMoths(dt, diff);
@@ -453,15 +500,17 @@
     }
 
     updatePylons(dt) {
+      const center = this.player.getCenter();
       for (const p of this.level.pylons) {
+        const py = p.y - 36;
         p.pulsePhase += dt * 2.2;
         if (p.lit) continue;
-        if (dist(this.player.x, this.player.y, p.x, p.y) <= 78) {
+        if (dist(center.x, center.y, p.x, py) <= 82) {
           p.charge = Math.min(100, p.charge + 38 * dt);
           if (Math.random() < 0.35) {
             this.particles.push({
               x: p.x + rand(-20, 20),
-              y: p.y + rand(-20, 20),
+              y: py + rand(-20, 20),
               vx: rand(-20, 20),
               vy: rand(-55, -20),
               r: rand(1.5, 3),
@@ -478,9 +527,10 @@
     }
 
     updateMoths(dt, diff) {
+      const center = this.player.getCenter();
       this.level.mothSpawnTimer -= dt;
       if (this.level.mothSpawnTimer <= 0) {
-        this.level.spawnMoth(this.player.x, this.player.y);
+        this.level.spawnMoth(center.x, center.y);
         this.level.mothSpawnTimer = 2.6;
       }
 
@@ -489,8 +539,8 @@
         m.wing += dt * (m.collected ? 16 : 9);
         if (m.collected) {
           collected.push(m);
-          const target = collected.length === 1 ? this.player : collected[collected.length - 2];
-          const spacing = collected.length === 1 ? 30 : 22;
+          const target = collected.length === 1 ? center : collected[collected.length - 2];
+          const spacing = collected.length === 1 ? 32 : 22;
           const dx = target.x - m.x;
           const dy = target.y - m.y;
           const d = Math.hypot(dx, dy);
@@ -510,9 +560,9 @@
           m.vx *= 0.94;
           m.vy *= 0.94;
           m.x = clamp(m.x + m.vx * dt, -HALF_W + 60, HALF_W - 60);
-          m.y = clamp(m.y + m.vy * dt, -HALF_H + 60, HALF_H - 60);
+          m.y = clamp(m.y + m.vy * dt, -HALF_H + 60, GROUND_Y - 26);
 
-          if (dist(this.player.x, this.player.y, m.x, m.y) <= PLAYER.COLLECT_RADIUS) {
+          if (dist(center.x, center.y, m.x, m.y) <= PLAYER.COLLECT_RADIUS) {
             m.collected = true;
             this.audio.playMoth(collected.length + 1);
             this.score += Math.round(35 * diff.scoreMult);
@@ -521,7 +571,7 @@
         }
       }
 
-      const inHearth = dist(this.player.x, this.player.y, 0, 0) <= HEARTH_RADIUS + 26;
+      const inHearth = dist(center.x, center.y, 0, GROUND_Y - 32) <= HEARTH_RADIUS + 28;
       if (inHearth && collected.length > 0) {
         const count = collected.length;
         const mult = Math.min(10, count);
@@ -533,13 +583,13 @@
         this.runMoths += count;
         this.saveProgress();
         this.level.bankedMoths += count;
-        this.player.oil = Math.min(PLAYER.MAX_OIL, this.player.oil + Math.min(55, 14 * count));
+        this.player.oil = Math.min(this.player.maxOil, this.player.oil + Math.min(55, 14 * count));
         this.audio.playBank(count);
-        spawnParticleBurst(this.particles, 0, 0, 14 + count * 4, '#fff5e6', 50, 210, 0.35, 0.85);
+        spawnParticleBurst(this.particles, 0, GROUND_Y - 34, 14 + count * 4, '#fff5e6', 50, 210, 0.35, 0.85);
         addFloatingText(
           this.floatingTexts,
           0,
-          -52,
+          GROUND_Y - 82,
           count > 1 ? `×${count} SHELTERED +${pts}` : `SHELTERED +${pts}`,
           '#b8fff5',
           16
@@ -550,6 +600,7 @@
     }
 
     updateEnemies(dt, diff) {
+      const center = this.player.getCenter();
       this.level.spawnTimer -= dt;
       if (this.level.spawnTimer <= 0) {
         this.level.spawnEnemy(diff);
@@ -563,21 +614,22 @@
           e.vx *= 0.92;
           e.vy *= 0.92;
           e.x = clamp(e.x + e.vx * dt, -HALF_W + 24, HALF_W - 24);
-          e.y = clamp(e.y + e.vy * dt, -HALF_H + 24, HALF_H - 24);
+          e.y = clamp(e.y + e.vy * dt, -HALF_H + 24, GROUND_Y - 24);
           continue;
         }
 
-        let tx = this.player.x;
-        let ty = this.player.y;
+        let tx = center.x;
+        let ty = center.y;
         if (e.type === 'weaver') {
           let bestD = Infinity;
           for (const p of this.level.pylons) {
             if (p.lit) {
-              const d = dist(e.x, e.y, p.x, p.y);
+              const py = p.y - 36;
+              const d = dist(e.x, e.y, p.x, py);
               if (d < bestD) {
                 bestD = d;
                 tx = p.x;
-                ty = p.y;
+                ty = py;
               }
             }
           }
@@ -588,34 +640,35 @@
         e.vx += (Math.cos(ang) * speed - e.vx) * Math.min(1, dt * 3.4);
         e.vy += (Math.sin(ang) * speed - e.vy) * Math.min(1, dt * 3.4);
 
-        if (e.type === 'lurker' && dist(e.x, e.y, 0, 0) < HEARTH_RADIUS + 34) {
-          const push = Math.atan2(e.y, e.x);
+        if (e.type === 'lurker' && dist(e.x, e.y, 0, GROUND_Y - 32) < HEARTH_RADIUS + 34) {
+          const push = Math.atan2(e.y - (GROUND_Y - 32), e.x);
           e.vx += Math.cos(push) * 420 * dt;
           e.vy += Math.sin(push) * 420 * dt;
         }
 
         for (const p of this.level.pylons) {
           if (!p.lit) continue;
-          const pd = dist(e.x, e.y, p.x, p.y);
+          const py = p.y - 36;
+          const pd = dist(e.x, e.y, p.x, py);
           if (e.type === 'lurker' && pd < p.safeRadius) {
-            const push = Math.atan2(e.y - p.y, e.x - p.x);
+            const push = Math.atan2(e.y - py, e.x - p.x);
             e.vx += Math.cos(push) * 480 * dt;
             e.vy += Math.sin(push) * 480 * dt;
           } else if (e.type === 'weaver' && pd < 34) {
             p.lit = false;
             p.charge = 25;
-            spawnParticleBurst(this.particles, p.x, p.y, 18, '#6a80ff', 40, 150);
-            addFloatingText(this.floatingTexts, p.x, p.y - 34, 'PYLON DIMMED', '#ff9ab1', 14);
+            spawnParticleBurst(this.particles, p.x, py, 18, '#6a80ff', 40, 150);
+            addFloatingText(this.floatingTexts, p.x, py - 38, 'PYLON DIMMED', '#ff9ab1', 14);
             e.stun = 1.0;
           }
         }
 
         e.x = clamp(e.x + e.vx * dt, -HALF_W + 24, HALF_W - 24);
-        e.y = clamp(e.y + e.vy * dt, -HALF_H + 24, HALF_H - 24);
+        e.y = clamp(e.y + e.vy * dt, -HALF_H + 24, GROUND_Y - 24);
 
-        if (dist(e.x, e.y, this.player.x, this.player.y) < e.radius + 14) {
+        if (dist(e.x, e.y, center.x, center.y) < e.radius + 16) {
           this.damagePlayer(e.type === 'weaver' ? 'WEAVER HIT' : 'GLOOM HIT');
-          const push = Math.atan2(e.y - this.player.y, e.x - this.player.x);
+          const push = Math.atan2(e.y - center.y, e.x - center.x);
           e.vx = Math.cos(push) * 260;
           e.vy = Math.sin(push) * 260;
         }
@@ -702,9 +755,15 @@
           e.preventDefault();
         }
         this.audio.unlock();
+        const isFirstPress = !this.keys.has(e.code);
         this.keys.add(e.code);
 
-        if (e.code === 'Space') this.triggerFlare();
+        if (isFirstPress && (e.code === 'Space' || e.code === 'KeyW' || e.code === 'ArrowUp')) {
+          if (this.stateManager.is(STATES.PLAYING)) {
+            this.player.queueJump(this.keys);
+          }
+        }
+        if (e.code === 'KeyF' || e.code === 'KeyE') this.triggerFlare();
         if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.triggerDash();
         if (e.code === 'KeyM') this.audio.toggleMute();
         if (e.code === 'KeyP' || e.code === 'Escape') this.stateManager.togglePause();
@@ -712,6 +771,9 @@
 
       window.addEventListener('keyup', (e) => {
         this.keys.delete(e.code);
+        if (e.code === 'Space' || e.code === 'KeyW' || e.code === 'ArrowUp') {
+          this.player.releaseJump();
+        }
       });
 
       this.ui.canvas.addEventListener('mousedown', (e) => {
