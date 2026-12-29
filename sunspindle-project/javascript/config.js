@@ -1,0 +1,47 @@
+(() => {
+  'use strict';
+
+  const Sunspindle = (window.Sunspindle = window.Sunspindle || {});
+
+  Sunspindle.Config = Object.freeze({
+    WORLD_W: 1800,
+    WORLD_H: 1040,
+    HALF_W: 900,
+    HALF_H: 520,
+    STORAGE_KEY: 'sunspindle_project_best_v1',
+
+    STATES: Object.freeze({
+      TITLE: 'title',
+      PLAYING: 'playing',
+      PAUSED: 'paused',
+      SECTOR_CLEAR: 'clear',
+      VICTORY: 'victory',
+      GAME_OVER: 'gameover',
+    }),
+
+    PLAYER: Object.freeze({
+      MAX_SAILS: 3,
+      MAX_GUST: 100,
+      BOOST_COST: 24,
+      BOOST_DURATION: 0.28,
+      INVULN_HIT: 1.5,
+      INVULN_SPAWN: 1.1,
+      GRAPPLE_RANGE: 320,
+      SCARF_SEGMENTS: 8,
+      SCARF_SPACING: 6,
+      GRAVITY: 120,
+    }),
+
+    DIFFICULTIES: Object.freeze({
+      easy: { label: 'Tradewind', scoreMult: 0.85, timeBonus: 18, hazardSpeed: 0.78, gustRegen: 26 },
+      normal: { label: 'Monsoon', scoreMult: 1.0, timeBonus: 0, hazardSpeed: 1.0, gustRegen: 19 },
+      hard: { label: 'Tempest', scoreMult: 1.5, timeBonus: -12, hazardSpeed: 1.24, gustRegen: 14 },
+    }),
+
+    SECTORS: Object.freeze([
+      { name: 'BREEZE CHANNEL', gates: 4, cargo: 5, time: 65, squalls: 3, crows: 0, thermals: 3, anchors: 4 },
+      { name: 'BRASS ATOLL', gates: 5, cargo: 7, time: 72, squalls: 4, crows: 2, thermals: 4, anchors: 5 },
+      { name: 'SOVEREIGN SPIRE', gates: 6, cargo: 9, time: 78, squalls: 5, crows: 3, thermals: 4, anchors: 6 },
+    ]),
+  });
+})();
