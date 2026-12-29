@@ -10,14 +10,27 @@
     HALF_H: 540,
     HEARTH_RADIUS: 72,
     STORAGE_KEY: 'mothward_project_best_v1',
+    SAVE_KEY: 'mothward_project_save_v2',
 
     STATES: Object.freeze({
       TITLE: 'title',
+      DASHBOARD: 'dashboard',
+      LEVEL_SELECT: 'levelselect',
+      SHOP: 'shop',
+      INSTRUCTIONS: 'instructions',
+      SETTINGS: 'settings',
       PLAYING: 'playing',
       PAUSED: 'paused',
       STAGE_CLEAR: 'stageclear',
       VICTORY: 'victory',
       GAME_OVER: 'gameover',
+    }),
+
+    UPGRADES: Object.freeze({
+      oilMax: { maxLevel: 3, costs: [80, 140, 220], bonusPerLevel: 18 },
+      flareRadius: { maxLevel: 3, costs: [90, 150, 230], bonusPerLevel: 22 },
+      dashCooldown: { maxLevel: 3, costs: [100, 165, 250], bonusPerLevel: 0.14 },
+      extraHeart: { maxLevel: 2, costs: [140, 260], bonusPerLevel: 1 },
     }),
 
     PLAYER: Object.freeze({

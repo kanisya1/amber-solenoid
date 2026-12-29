@@ -21,12 +21,23 @@
       this.selectedDiff = 'normal';
       this.bestScore = loadNumber(STORAGE_KEY, 0);
       this.score = 0;
+      this.runLumin = 0;
+      this.runMoths = 0;
       this.hitstop = 0;
       this.shake = 0;
       this.time = 0;
       this.camX = 0;
       this.camY = 0;
       this.lastTs = performance.now();
+
+      this.progress = this.loadProgress();
+      this.settings = {
+        volume: 80,
+        sfx: true,
+        compass: true,
+        shake: true,
+        callouts: true,
+      };
 
       this.keys = new Set();
       this.waves = [];
@@ -40,7 +51,7 @@
 
       this.bindEvents();
       this.level.loadStage(0, false);
-      this.ui.bestScore.textContent = String(this.bestScore);
+      this.syncMetaUI();
       this.updateHUD();
       requestAnimationFrame((ts) => this.loop(ts));
     }
@@ -57,17 +68,123 @@
       }
     }
 
-    startNewRun() {
+    loadProgress() {
+      try {
+        const raw = localStorage.getItem(Mothward.Config.SAVE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            lumin: Number(parsed.lumin) || 0,
+            mothsTotal: Number(parsed.mothsTotal) || 0,
+            pylonsTotal: Number(parsed.pylonsTotal) || 0,
+            runsPlayed: Number(parsed.runsPlayed) || 0,
+            clearedStages: Number(parsed.clearedStages) || 0,
+            upgrades: Object.assign({ oilMax: 0, flareRadius: 0, dashCooldown: 0, extraHeart: 0 }, parsed.upgrades || {}),
+          };
+        }
+      } catch {
+        // Fallback to defaults
+      }
+      return {
+        lumin: 0,
+        mothsTotal: 0,
+        pylonsTotal: 0,
+        runsPlayed: 0,
+        clearedStages: 0,
+        upgrades: { oilMax: 0, flareRadius: 0, dashCooldown: 0, extraHeart: 0 },
+      };
+    }
+
+    saveProgress() {
+      try {
+        localStorage.setItem(Mothward.Config.SAVE_KEY, JSON.stringify(this.progress));
+      } catch {
+        // Ignore storage errors
+      }
+    }
+
+    getMaxHearts() {
+      return PLAYER.MAX_HEARTS + (this.progress.upgrades.extraHeart || 0);
+    }
+
+    syncMetaUI() {
+      const p = this.progress;
+      this.ui.bestScore.textContent = String(this.bestScore);
+      if (this.ui.menuLumin) this.ui.menuLumin.textContent = String(p.lumin);
+      if (this.ui.hudLumin) this.ui.hudLumin.textContent = String(p.lumin);
+      if (this.ui.shopLumin) this.ui.shopLumin.textContent = String(p.lumin);
+
+      if (this.ui.dashLumin) this.ui.dashLumin.textContent = String(p.lumin);
+      if (this.ui.dashBest) this.ui.dashBest.textContent = String(this.bestScore);
+      if (this.ui.dashMoths) this.ui.dashMoths.textContent = String(p.mothsTotal);
+      if (this.ui.dashPylons) this.ui.dashPylons.textContent = String(p.pylonsTotal);
+      if (this.ui.dashRuns) this.ui.dashRuns.textContent = String(p.runsPlayed);
+      if (this.ui.dashCampaignText) {
+        const cleared = Math.min(STAGES.length, p.clearedStages);
+        this.ui.dashCampaignText.textContent = `${cleared} / ${STAGES.length} Terraces Cleared`;
+        if (this.ui.dashCampaignBar) {
+          this.ui.dashCampaignBar.style.width = `${Math.round((cleared / STAGES.length) * 100)}%`;
+        }
+      }
+      if (this.ui.dashRank) {
+        const rank =
+          p.clearedStages >= 3 ? 'Keeper of Dawn' : p.mothsTotal >= 25 ? 'Lantern Weaver' : 'Lantern Apprentice';
+        this.ui.dashRank.textContent = `Rank: ${rank}`;
+      }
+
+      // Sync Shop cards
+      const upgradesCfg = Mothward.Config.UPGRADES;
+      Object.keys(upgradesCfg).forEach((key) => {
+        const cfg = upgradesCfg[key];
+        const lvl = p.upgrades[key] || 0;
+        const lvlEl = document.getElementById(`lvl-${key}`);
+        if (lvlEl) lvlEl.textContent = `Lv ${lvl} / ${cfg.maxLevel}`;
+        const btn = document.querySelector(`.buy-btn[data-upgrade="${key}"]`);
+        if (btn) {
+          if (lvl >= cfg.maxLevel) {
+            btn.textContent = 'Maxed';
+            btn.disabled = true;
+          } else {
+            const cost = cfg.costs[lvl];
+            btn.textContent = `Buy · ${cost} Lumin`;
+            btn.disabled = p.lumin < cost;
+          }
+        }
+      });
+    }
+
+    navigate(screenKey) {
+      this.syncMetaUI();
+      const map = {
+        title: STATES.TITLE,
+        dashboard: STATES.DASHBOARD,
+        levels: STATES.LEVEL_SELECT,
+        shop: STATES.SHOP,
+        instructions: STATES.INSTRUCTIONS,
+        settings: STATES.SETTINGS,
+      };
+      const target = map[screenKey] || STATES.TITLE;
+      this.stateManager.transition(target);
+    }
+
+    startNewRun(startStageIndex = 0, endless = false) {
       this.audio.unlock();
       this.score = 0;
+      this.runLumin = 0;
+      this.runMoths = 0;
+      this.progress.runsPlayed += 1;
+      this.saveProgress();
+
       this.waves = [];
       this.particles = [];
       this.floatingTexts = [];
       this.player.reset(true);
-      this.level.loadStage(0, false);
+      this.player.hearts = this.getMaxHearts();
+      this.level.loadStage(startStageIndex, endless);
       this.camX = this.player.x;
       this.camY = this.player.y;
       this.stateManager.transition(STATES.PLAYING);
+      this.syncMetaUI();
       this.updateHUD();
     }
 
@@ -171,6 +288,10 @@
       p.charge = 100;
       const bonus = Math.round(250 * this.getDifficulty().scoreMult);
       this.score += bonus;
+      this.progress.lumin += 25;
+      this.runLumin += 25;
+      this.progress.pylonsTotal += 1;
+      this.saveProgress();
       this.player.oil = Math.min(PLAYER.MAX_OIL, this.player.oil + 25);
       this.audio.playPylonLit();
       this.shake = Math.max(this.shake, 7);
@@ -212,9 +333,12 @@
 
       if (this.player.hearts <= 0) {
         this.persistBest();
+        this.saveProgress();
         this.ui.gameoverSubtitle.textContent = `Reached ${this.level.getStageLabel()}`;
         this.ui.gameoverScore.textContent = String(Math.floor(this.score));
         this.ui.gameoverBest.textContent = String(this.bestScore);
+        if (this.ui.gameoverLumin) this.ui.gameoverLumin.textContent = `+${this.runLumin}`;
+        if (this.ui.gameoverMoths) this.ui.gameoverMoths.textContent = String(this.runMoths);
         this.stateManager.transition(STATES.GAME_OVER);
       }
       this.updateHUD();
@@ -226,11 +350,19 @@
       const diff = this.getDifficulty();
       const bonus = Math.round((this.player.hearts * 180 + Math.round(this.player.oil * 3)) * diff.scoreMult);
       this.score += bonus;
+      this.progress.lumin += 60;
+      this.runLumin += 60;
+      if (!this.level.endlessMode) {
+        this.progress.clearedStages = Math.max(this.progress.clearedStages, this.level.stageIndex + 1);
+      }
+      this.saveProgress();
       this.persistBest();
 
       if (this.level.isFinalCampaignStage()) {
         this.ui.victoryScore.textContent = String(Math.floor(this.score));
         this.ui.victoryBest.textContent = String(this.bestScore);
+        if (this.ui.victoryLumin) this.ui.victoryLumin.textContent = `+${this.runLumin}`;
+        if (this.ui.victoryWicks) this.ui.victoryWicks.textContent = String(this.player.hearts);
         this.stateManager.transition(STATES.VICTORY);
       } else {
         const cfg = this.level.currentStage;
@@ -357,6 +489,11 @@
         const mult = Math.min(10, count);
         const pts = Math.round(count * 90 * mult * 0.45 * diff.scoreMult);
         this.score += pts;
+        this.progress.lumin += count * 12;
+        this.runLumin += count * 12;
+        this.progress.mothsTotal += count;
+        this.runMoths += count;
+        this.saveProgress();
         this.level.bankedMoths += count;
         this.player.oil = Math.min(PLAYER.MAX_OIL, this.player.oil + Math.min(55, 14 * count));
         this.audio.playBank(count);
@@ -475,7 +612,8 @@
 
     updateHUD() {
       this.ui.hearts.innerHTML = '';
-      for (let i = 0; i < PLAYER.MAX_HEARTS; i++) {
+      const totalHearts = this.getMaxHearts();
+      for (let i = 0; i < totalHearts; i++) {
         const span = document.createElement('span');
         span.className = `heart${i < this.player.hearts ? '' : ' empty'}`;
         this.ui.hearts.appendChild(span);
@@ -490,6 +628,13 @@
       this.ui.mothProgress.textContent = `${Math.min(this.level.bankedMoths, this.level.currentStage.mothGoal)} / ${this.level.currentStage.mothGoal}`;
       this.ui.pylonProgress.textContent = `${this.level.getLitPylonCount()} / ${this.level.pylons.length}`;
       this.ui.score.textContent = String(Math.floor(this.score));
+      if (this.ui.hudLumin) this.ui.hudLumin.textContent = String(this.progress.lumin);
+      if (this.ui.dashBadge) this.ui.dashBadge.classList.toggle('cooling', this.player.dashCooldown > 0);
+      if (this.ui.flareBadge) this.ui.flareBadge.classList.toggle('cooling', this.player.flareCooldown > 0);
+      if (this.ui.pauseScore) this.ui.pauseScore.textContent = String(Math.floor(this.score));
+      if (this.ui.pauseMoths) {
+        this.ui.pauseMoths.textContent = `${Math.min(this.level.bankedMoths, this.level.currentStage.mothGoal)} / ${this.level.currentStage.mothGoal}`;
+      }
     }
 
     loop(ts) {
@@ -546,15 +691,98 @@
         });
       });
 
-      this.ui.startBtn.addEventListener('click', () => this.startNewRun());
+      this.ui.startBtn.addEventListener('click', () => this.startNewRun(0, false));
       this.ui.resumeBtn.addEventListener('click', () => this.stateManager.togglePause());
-      this.ui.restartPauseBtn.addEventListener('click', () => this.startNewRun());
+      this.ui.restartPauseBtn.addEventListener('click', () => this.startNewRun(this.level.stageIndex, this.level.endlessMode));
       this.ui.menuPauseBtn.addEventListener('click', () => this.goToTitle());
-      this.ui.retryBtn.addEventListener('click', () => this.startNewRun());
+      this.ui.retryBtn.addEventListener('click', () => this.startNewRun(this.level.stageIndex, this.level.endlessMode));
       this.ui.gameoverMenuBtn.addEventListener('click', () => this.goToTitle());
       this.ui.victoryMenuBtn.addEventListener('click', () => this.goToTitle());
       this.ui.nextStageBtn.addEventListener('click', () => this.advanceStage(false));
       this.ui.endlessBtn.addEventListener('click', () => this.advanceStage(true));
+
+      // Main menu navigation buttons
+      if (this.ui.navLevelsBtn) this.ui.navLevelsBtn.addEventListener('click', () => this.navigate('levels'));
+      if (this.ui.navDashboardBtn) this.ui.navDashboardBtn.addEventListener('click', () => this.navigate('dashboard'));
+      if (this.ui.navShopBtn) this.ui.navShopBtn.addEventListener('click', () => this.navigate('shop'));
+      if (this.ui.navInstructionsBtn) this.ui.navInstructionsBtn.addEventListener('click', () => this.navigate('instructions'));
+      if (this.ui.navSettingsBtn) this.ui.navSettingsBtn.addEventListener('click', () => this.navigate('settings'));
+      if (this.ui.navEndlessBtn) this.ui.navEndlessBtn.addEventListener('click', () => this.startNewRun(STAGES.length, true));
+      if (this.ui.dashPlayBtn) this.ui.dashPlayBtn.addEventListener('click', () => this.startNewRun(0, false));
+      if (this.ui.instructionsPlayBtn) this.ui.instructionsPlayBtn.addEventListener('click', () => this.startNewRun(0, false));
+      if (this.ui.pauseSettingsBtn) this.ui.pauseSettingsBtn.addEventListener('click', () => this.navigate('settings'));
+
+      // Shared data-nav back/jump buttons
+      document.querySelectorAll('[data-nav]').forEach((btn) => {
+        btn.addEventListener('click', () => this.navigate(btn.dataset.nav));
+      });
+
+      // Level select buttons
+      document.querySelectorAll('.play-stage-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const val = btn.dataset.stage;
+          if (val === 'endless') this.startNewRun(STAGES.length, true);
+          else this.startNewRun(Number(val) || 0, false);
+        });
+      });
+
+      // Shop purchase buttons
+      document.querySelectorAll('.buy-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.upgrade;
+          const cfg = Mothward.Config.UPGRADES[key];
+          if (!cfg) return;
+          const lvl = this.progress.upgrades[key] || 0;
+          if (lvl >= cfg.maxLevel) return;
+          const cost = cfg.costs[lvl];
+          if (this.progress.lumin < cost) return;
+          this.progress.lumin -= cost;
+          this.progress.upgrades[key] = lvl + 1;
+          this.saveProgress();
+          this.audio.playPylonLit();
+          this.syncMetaUI();
+        });
+      });
+
+      // Settings controls
+      if (this.ui.settingSfx) {
+        this.ui.settingSfx.addEventListener('change', (e) => {
+          this.settings.sfx = e.target.checked;
+          if (this.audio.muted === this.settings.sfx) this.audio.toggleMute();
+        });
+      }
+      if (this.ui.settingCompass) {
+        this.ui.settingCompass.addEventListener('change', (e) => {
+          this.settings.compass = e.target.checked;
+        });
+      }
+      if (this.ui.settingShake) {
+        this.ui.settingShake.addEventListener('change', (e) => {
+          this.settings.shake = e.target.checked;
+        });
+      }
+      if (this.ui.settingCallouts) {
+        this.ui.settingCallouts.addEventListener('change', (e) => {
+          this.settings.callouts = e.target.checked;
+        });
+      }
+      if (this.ui.resetProgressBtn) {
+        this.ui.resetProgressBtn.addEventListener('click', () => {
+          this.bestScore = 0;
+          saveNumber(STORAGE_KEY, 0);
+          this.progress = {
+            lumin: 0,
+            mothsTotal: 0,
+            pylonsTotal: 0,
+            runsPlayed: 0,
+            clearedStages: 0,
+            upgrades: { oilMax: 0, flareRadius: 0, dashCooldown: 0, extraHeart: 0 },
+          };
+          this.saveProgress();
+          this.syncMetaUI();
+        });
+      }
+
       this.ui.muteBtn.addEventListener('click', () => {
         this.audio.unlock();
         this.audio.toggleMute();

@@ -6,7 +6,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     const ui = {
       canvas: byId('game-canvas'),
-      hud: byId('hud'),
+      hud: byId('game-screen'),
       hearts: byId('hearts'),
       oilBar: byId('oil-bar'),
       chain: byId('chain-value'),
@@ -14,10 +14,34 @@
       mothProgress: byId('moth-progress'),
       pylonProgress: byId('pylon-progress'),
       score: byId('score-value'),
+      hudLumin: byId('hud-lumin'),
+      dashBadge: byId('dash-badge'),
+      flareBadge: byId('flare-badge'),
       muteBtn: byId('mute-btn'),
       pauseBtn: byId('pause-btn'),
       bestScore: byId('best-score'),
+      menuLumin: byId('menu-lumin'),
 
+      // Dashboard
+      dashRank: byId('dash-rank'),
+      dashLumin: byId('dash-lumin'),
+      dashBest: byId('dash-best'),
+      dashMoths: byId('dash-moths'),
+      dashPylons: byId('dash-pylons'),
+      dashRuns: byId('dash-runs'),
+      dashCampaignText: byId('dash-campaign-text'),
+      dashCampaignBar: byId('dash-campaign-bar'),
+      dashPlayBtn: byId('dash-play-btn'),
+
+      // Shop
+      shopLumin: byId('shop-lumin'),
+
+      // Pause
+      pauseScore: byId('pause-score'),
+      pauseMoths: byId('pause-moths'),
+      pauseSettingsBtn: byId('pause-settings-btn'),
+
+      // Stage clear / Victory / Game over
       clearEyebrow: byId('clear-eyebrow'),
       clearTitle: byId('clear-title'),
       clearSubtitle: byId('clear-subtitle'),
@@ -27,11 +51,26 @@
 
       victoryScore: byId('victory-score'),
       victoryBest: byId('victory-best'),
+      victoryLumin: byId('victory-lumin'),
+      victoryWicks: byId('victory-wicks'),
+
       gameoverSubtitle: byId('gameover-subtitle'),
       gameoverScore: byId('gameover-score'),
       gameoverBest: byId('gameover-best'),
+      gameoverLumin: byId('gameover-lumin'),
+      gameoverMoths: byId('gameover-moths'),
 
+      // Buttons
       startBtn: byId('start-btn'),
+      navLevelsBtn: byId('nav-levels-btn'),
+      navDashboardBtn: byId('nav-dashboard-btn'),
+      navShopBtn: byId('nav-shop-btn'),
+      navInstructionsBtn: byId('nav-instructions-btn'),
+      navSettingsBtn: byId('nav-settings-btn'),
+      navEndlessBtn: byId('nav-endless-btn'),
+      instructionsPlayBtn: byId('instructions-play-btn'),
+      resetProgressBtn: byId('reset-progress-btn'),
+
       resumeBtn: byId('resume-btn'),
       restartPauseBtn: byId('restart-pause-btn'),
       menuPauseBtn: byId('menu-pause-btn'),
@@ -40,8 +79,20 @@
       victoryMenuBtn: byId('victory-menu-btn'),
       endlessBtn: byId('endless-btn'),
 
+      // Settings controls
+      settingVolume: byId('setting-volume'),
+      settingSfx: byId('setting-sfx'),
+      settingCompass: byId('setting-compass'),
+      settingShake: byId('setting-shake'),
+      settingCallouts: byId('setting-callouts'),
+
       overlays: {
         title: byId('title-screen'),
+        dashboard: byId('dashboard-screen'),
+        levelSelect: byId('level-select-screen'),
+        shop: byId('shop-screen'),
+        instructions: byId('instructions-screen'),
+        settings: byId('settings-screen'),
         pause: byId('pause-screen'),
         stageClear: byId('stage-clear-screen'),
         victory: byId('victory-screen'),

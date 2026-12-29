@@ -3,128 +3,449 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MOTHWARD — Modular Lantern Escort Game</title>
+  <meta name="description" content="MOTHWARD — Atmospheric 2D lantern escort and light-weaving arcade game." />
+  <title>MOTHWARD — Lantern Escort &amp; Light-Weaving Game</title>
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
   <link rel="stylesheet" href="../css/base.css" />
   <link rel="stylesheet" href="../css/ui.css" />
 </head>
 <body>
   <div id="app">
+    <!-- Persistent Ambient / Active Canvas -->
     <canvas id="game-canvas" aria-label="Mothward game canvas"></canvas>
 
-    <!-- In-Game HUD -->
-    <div id="hud" class="hidden" aria-live="polite">
-      <div class="hud-top-left">
-        <div class="hud-pill">
-          <span class="hud-label">WICK</span>
-          <div id="hearts" class="hearts"></div>
-        </div>
-        <div class="hud-pill oil-pill">
-          <span class="hud-label">OIL</span>
-          <div class="bar-track">
-            <div id="oil-bar" class="bar-fill"></div>
+    <!-- ================================================================
+         1. GAME SCREEN (HUD overlaid on live canvas)
+         ================================================================ -->
+    <section id="game-screen" class="hud hidden" aria-label="Game screen" aria-live="polite">
+      <header class="hud-top-bar">
+        <div class="hud-group hud-top-left">
+          <div class="hud-pill" aria-label="Wick hearts">
+            <span class="hud-label">WICK</span>
+            <div id="hearts" class="hearts"></div>
+          </div>
+          <div class="hud-pill oil-pill" aria-label="Lantern oil">
+            <span class="hud-label">OIL</span>
+            <div class="bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+              <div id="oil-bar" class="bar-fill"></div>
+            </div>
+          </div>
+          <div class="hud-pill" aria-label="Moth chain multiplier">
+            <span class="hud-label">CHAIN</span>
+            <span id="chain-value" class="hud-value accent">×1</span>
           </div>
         </div>
-        <div class="hud-pill">
-          <span class="hud-label">CHAIN</span>
-          <span id="chain-value" class="hud-value accent">×1</span>
+
+        <div class="hud-group hud-top-center">
+          <div id="stage-badge" class="stage-badge">STAGE 1 · MOSS COURTYARD</div>
+          <div class="objective-row">
+            <span class="obj-chip" title="Glow-Moths sheltered">
+              <img src="../assets/icon-moth.svg" alt="" class="hud-icon" />
+              <span id="moth-progress">0 / 10</span>
+            </span>
+            <span class="obj-chip" title="Chime-Pylons lit">
+              <img src="../assets/icon-pylon.svg" alt="" class="hud-icon" />
+              <span id="pylon-progress">0 / 3</span>
+            </span>
+          </div>
         </div>
-      </div>
 
-      <div class="hud-top-center">
-        <div id="stage-badge" class="stage-badge">STAGE 1 · MOSS COURTYARD</div>
-        <div class="objective-row">
-          <span class="obj-chip">
-            <img src="../assets/icon-moth.svg" alt="" class="hud-icon" />
-            <span id="moth-progress">0 / 10</span>
-          </span>
-          <span class="obj-chip">
-            <img src="../assets/icon-pylon.svg" alt="" class="hud-icon" />
-            <span id="pylon-progress">0 / 3</span>
-          </span>
+        <div class="hud-group hud-top-right">
+          <div class="hud-pill lumin-pill" title="Lumin currency">
+            <span class="hud-label">LUMIN</span>
+            <span id="hud-lumin" class="hud-value gold">0</span>
+          </div>
+          <div class="hud-pill score-pill">
+            <span class="hud-label">SCORE</span>
+            <span id="score-value" class="hud-value">0</span>
+          </div>
+          <button id="mute-btn" class="icon-btn" type="button" title="Toggle Sound (M)" aria-label="Toggle sound">♪</button>
+          <button id="pause-btn" class="icon-btn" type="button" title="Pause (P / Esc)" aria-label="Pause game">II</button>
         </div>
-      </div>
+      </header>
 
-      <div class="hud-top-right">
-        <div class="hud-pill score-pill">
-          <span class="hud-label">SCORE</span>
-          <span id="score-value" class="hud-value">0</span>
+      <footer class="hud-bottom-bar">
+        <div class="ability-badges" aria-label="Ability readiness">
+          <span id="dash-badge" class="ability-chip ready"><kbd>Shift</kbd> Dash</span>
+          <span id="flare-badge" class="ability-chip ready"><kbd>Space</kbd> Flare</span>
         </div>
-        <button id="mute-btn" class="icon-btn" title="Toggle Sound (M)" aria-label="Toggle sound">♪</button>
-        <button id="pause-btn" class="icon-btn" title="Pause (P / Esc)" aria-label="Pause game">II</button>
-      </div>
+        <div class="hud-bottom-hint">
+          <span><kbd>WASD</kbd> Glide</span>
+          <span><kbd>Click</kbd> Flare Pulse</span>
+          <span><kbd>P</kbd> Pause</span>
+          <span><kbd>M</kbd> Sound</span>
+        </div>
+      </footer>
+    </section>
 
-      <div class="hud-bottom-hint">
-        <span><kbd>WASD</kbd> Glide</span>
-        <span><kbd>Shift</kbd> Gale Dash</span>
-        <span><kbd>Space</kbd> / Click Flare Pulse</span>
-        <span><kbd>M</kbd> Sound</span>
-      </div>
-    </div>
-
-    <!-- Title Screen -->
-    <div id="title-screen" class="overlay">
+    <!-- ================================================================
+         2. MAIN MENU
+         ================================================================ -->
+    <main id="title-screen" class="overlay" role="dialog" aria-modal="true" aria-labelledby="main-title">
       <div class="panel title-panel">
         <img src="../assets/emblem-hearth.svg" alt="Sanctuary Hearth emblem" class="title-emblem" />
-        <div class="eyebrow">MODULAR ARCHITECTURE EDITION</div>
-        <h1 class="game-title">MOTHWARD</h1>
+        <div class="eyebrow">SUNKEN ORIN · LANTERN ESCORT</div>
+        <h1 id="main-title" class="game-title">MOTHWARD</h1>
         <p class="tagline">Keep the sea-glass lantern alive. Guide the lost Glow-Moths home.</p>
 
         <div class="difficulty-row" role="group" aria-label="Select difficulty">
-          <button class="diff-btn" data-diff="easy">
+          <button class="diff-btn" type="button" data-diff="easy">
             <strong>Calm Dusk</strong>
             <span>Relaxed pace</span>
           </button>
-          <button class="diff-btn active" data-diff="normal">
+          <button class="diff-btn active" type="button" data-diff="normal">
             <strong>Moonlit Gale</strong>
             <span>Balanced</span>
           </button>
-          <button class="diff-btn" data-diff="hard">
+          <button class="diff-btn" type="button" data-diff="hard">
             <strong>Long Night</strong>
             <span>1.5× score</span>
           </button>
         </div>
 
-        <button id="start-btn" class="primary-btn">Begin Flight</button>
+        <button id="start-btn" class="primary-btn" type="button">Begin Flight</button>
+
+        <nav class="menu-nav-grid" aria-label="Main menu navigation">
+          <button id="nav-levels-btn" class="nav-tile" type="button">
+            <strong>Levels</strong>
+            <span>Choose Terrace</span>
+          </button>
+          <button id="nav-dashboard-btn" class="nav-tile" type="button">
+            <strong>Dashboard</strong>
+            <span>Stats &amp; Progress</span>
+          </button>
+          <button id="nav-shop-btn" class="nav-tile" type="button">
+            <strong>Shop</strong>
+            <span>Lantern Upgrades</span>
+          </button>
+          <button id="nav-instructions-btn" class="nav-tile" type="button">
+            <strong>Instructions</strong>
+            <span>Controls &amp; Lore</span>
+          </button>
+          <button id="nav-settings-btn" class="nav-tile" type="button">
+            <strong>Settings</strong>
+            <span>Audio &amp; Options</span>
+          </button>
+          <button id="nav-endless-btn" class="nav-tile" type="button">
+            <strong>Endless Dusk</strong>
+            <span>Survival Run</span>
+          </button>
+        </nav>
 
         <div class="meta-row">
           <span>Best Score: <strong id="best-score">0</strong></span>
           <span class="sep">•</span>
-          <span>Guide <strong>Veyra &amp; Pip</strong> through <strong>Sunken Orin</strong></span>
+          <span>Lumin: <strong id="menu-lumin" class="gold-text">0</strong></span>
+        </div>
+      </div>
+    </main>
+
+    <!-- ================================================================
+         3. DASHBOARD
+         ================================================================ -->
+    <section id="dashboard-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="dashboard-heading">
+      <div class="panel wide-panel">
+        <header class="panel-header">
+          <div>
+            <div class="eyebrow">KEEPER OVERVIEW</div>
+            <h2 id="dashboard-heading">Veyra's Dashboard</h2>
+          </div>
+          <button class="back-btn" type="button" data-nav="title">← Menu</button>
+        </header>
+
+        <div class="dashboard-hero">
+          <img src="../assets/emblem-hearth.svg" alt="" class="dash-avatar" />
+          <div class="dash-profile">
+            <strong>Moth-Keeper Veyra &amp; Pip</strong>
+            <p id="dash-rank">Rank: Lantern Apprentice</p>
+          </div>
+          <div class="dash-currency">
+            <span>LUMIN RESERVE</span>
+            <strong id="dash-lumin">0</strong>
+          </div>
         </div>
 
-        <div class="mini-legend">
+        <div class="stat-grid stat-grid-4">
+          <div class="stat-box"><span>Best Score</span><strong id="dash-best">0</strong></div>
+          <div class="stat-box"><span>Moths Sheltered</span><strong id="dash-moths">0</strong></div>
+          <div class="stat-box"><span>Pylons Lit</span><strong id="dash-pylons">0</strong></div>
+          <div class="stat-box"><span>Runs Played</span><strong id="dash-runs">0</strong></div>
+        </div>
+
+        <div class="progress-card">
+          <div class="progress-card-top">
+            <span>Campaign Progress</span>
+            <strong id="dash-campaign-text">0 / 3 Terraces Cleared</strong>
+          </div>
+          <div class="bar-track tall-track">
+            <div id="dash-campaign-bar" class="bar-fill" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <div class="action-row">
+          <button id="dash-play-btn" class="primary-btn" type="button">Continue Journey</button>
+          <button class="secondary-btn" type="button" data-nav="shop">Open Shop</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         4. LEVEL SELECTION
+         ================================================================ -->
+    <section id="level-select-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="levels-heading">
+      <div class="panel wide-panel">
+        <header class="panel-header">
+          <div>
+            <div class="eyebrow">TERRACES OF SUNKEN ORIN</div>
+            <h2 id="levels-heading">Level Selection</h2>
+          </div>
+          <button class="back-btn" type="button" data-nav="title">← Menu</button>
+        </header>
+
+        <div id="level-grid" class="level-grid" role="list">
+          <article class="level-card" role="listitem" data-stage="0">
+            <div class="level-card-head">
+              <span class="level-num">STAGE 1</span>
+              <span class="level-status unlocked">OPEN</span>
+            </div>
+            <h3>Moss Courtyard</h3>
+            <p>Learn flocking, Hearth banking, and lighting ancient chimes.</p>
+            <div class="level-meta">
+              <span>10 Moths</span>
+              <span>3 Pylons</span>
+            </div>
+            <button class="primary-btn small-btn play-stage-btn" type="button" data-stage="0">Play Terrace</button>
+          </article>
+
+          <article class="level-card" role="listitem" data-stage="1">
+            <div class="level-card-head">
+              <span class="level-num">STAGE 2</span>
+              <span class="level-status unlocked">OPEN</span>
+            </div>
+            <h3>Sunken Aqueduct</h3>
+            <p>Mist Weavers drift in to dim your lit Chime-Pylons.</p>
+            <div class="level-meta">
+              <span>14 Moths</span>
+              <span>4 Pylons</span>
+            </div>
+            <button class="primary-btn small-btn play-stage-btn" type="button" data-stage="1">Play Terrace</button>
+          </article>
+
+          <article class="level-card" role="listitem" data-stage="2">
+            <div class="level-card-head">
+              <span class="level-num">STAGE 3</span>
+              <span class="level-status unlocked">OPEN</span>
+            </div>
+            <h3>Belltower Basin</h3>
+            <p>The final ascent to awaken the Great Lighthouse.</p>
+            <div class="level-meta">
+              <span>18 Moths</span>
+              <span>5 Pylons</span>
+            </div>
+            <button class="primary-btn small-btn play-stage-btn" type="button" data-stage="2">Play Terrace</button>
+          </article>
+
+          <article class="level-card endless-card" role="listitem" data-stage="endless">
+            <div class="level-card-head">
+              <span class="level-num">MODE</span>
+              <span class="level-status gold-badge">ENDLESS</span>
+            </div>
+            <h3>Endless Dusk</h3>
+            <p>Escalating dusk waves for high-score and Lumin mastery.</p>
+            <div class="level-meta">
+              <span>Scaling Goals</span>
+              <span>5 Pylons</span>
+            </div>
+            <button class="secondary-btn small-btn play-stage-btn" type="button" data-stage="endless">Enter Dusk</button>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         5. SHOP
+         ================================================================ -->
+    <section id="shop-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="shop-heading">
+      <div class="panel wide-panel">
+        <header class="panel-header">
+          <div>
+            <div class="eyebrow">LANTERN ATELIER</div>
+            <h2 id="shop-heading">Upgrade Shop</h2>
+          </div>
+          <div class="header-right">
+            <span class="currency-pill">Lumin: <strong id="shop-lumin">0</strong></span>
+            <button class="back-btn" type="button" data-nav="title">← Menu</button>
+          </div>
+        </header>
+
+        <p class="panel-copy left-copy">Spend Lumin earned from sheltered moths, lit pylons, and banished lurkers to strengthen your lantern.</p>
+
+        <div id="shop-grid" class="shop-grid">
+          <article class="shop-card" data-upgrade="oilMax">
+            <div class="shop-card-top">
+              <strong>Sea-Glass Reservoir</strong>
+              <span class="lvl-pill" id="lvl-oilMax">Lv 0 / 3</span>
+            </div>
+            <p>Increases maximum Lantern Oil capacity by +18 per rank.</p>
+            <button class="secondary-btn small-btn buy-btn" type="button" data-upgrade="oilMax">Buy · 80 Lumin</button>
+          </article>
+
+          <article class="shop-card" data-upgrade="flareRadius">
+            <div class="shop-card-top">
+              <strong>Harmonic Lens</strong>
+              <span class="lvl-pill" id="lvl-flareRadius">Lv 0 / 3</span>
+            </div>
+            <p>Expands Flare Pulse reach by +22px per rank.</p>
+            <button class="secondary-btn small-btn buy-btn" type="button" data-upgrade="flareRadius">Buy · 90 Lumin</button>
+          </article>
+
+          <article class="shop-card" data-upgrade="dashCooldown">
+            <div class="shop-card-top">
+              <strong>Gale Pinions</strong>
+              <span class="lvl-pill" id="lvl-dashCooldown">Lv 0 / 3</span>
+            </div>
+            <p>Shortens Gale Dash cooldown by 14% per rank.</p>
+            <button class="secondary-btn small-btn buy-btn" type="button" data-upgrade="dashCooldown">Buy · 100 Lumin</button>
+          </article>
+
+          <article class="shop-card" data-upgrade="extraHeart">
+            <div class="shop-card-top">
+              <strong>Braided Hearth Wick</strong>
+              <span class="lvl-pill" id="lvl-extraHeart">Lv 0 / 2</span>
+            </div>
+            <p>Begin each flight with +1 extra Wick Heart.</p>
+            <button class="secondary-btn small-btn buy-btn" type="button" data-upgrade="extraHeart">Buy · 140 Lumin</button>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         6. INSTRUCTIONS
+         ================================================================ -->
+    <section id="instructions-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="instructions-heading">
+      <div class="panel wide-panel">
+        <header class="panel-header">
+          <div>
+            <div class="eyebrow">KEEPER'S FIELD GUIDE</div>
+            <h2 id="instructions-heading">Instructions</h2>
+          </div>
+          <button class="back-btn" type="button" data-nav="title">← Menu</button>
+        </header>
+
+        <div class="instructions-grid">
+          <div class="info-box">
+            <h3>Controls</h3>
+            <ul class="key-list">
+              <li><kbd>WASD</kbd> / <kbd>Arrows</kbd> — Silk Glide movement</li>
+              <li><kbd>Shift</kbd> / <kbd>Right Click</kbd> — Gale Dash (brief invulnerability)</li>
+              <li><kbd>Space</kbd> / <kbd>Left Click</kbd> — Flare Pulse (repels shadows &amp; charges pylons)</li>
+              <li><kbd>P</kbd> / <kbd>Esc</kbd> — Pause run</li>
+              <li><kbd>M</kbd> — Toggle sound</li>
+            </ul>
+          </div>
+
+          <div class="info-box">
+            <h3>Core Loop</h3>
+            <ol class="loop-list">
+              <li><strong>Gather</strong> lost Glow-Moths into a trailing ribbon.</li>
+              <li><strong>Bank</strong> them at the central Sanctuary Hearth for oil &amp; combo points.</li>
+              <li><strong>Rekindle</strong> every Chime-Pylon to build protective light zones.</li>
+              <li><strong>Defend</strong> against Gloom-Lurkers and Mist Weavers.</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="mini-legend instructions-legend">
           <div>
             <img src="../assets/icon-moth.svg" alt="" class="legend-icon" />
-            <strong>Glow-Moths</strong> — Flock &amp; bank at the central Hearth
+            <strong>Glow-Moths</strong> — Flock in chains for higher score multipliers and Lumin.
           </div>
           <div>
             <img src="../assets/icon-pylon.svg" alt="" class="legend-icon" />
-            <strong>Chime-Pylons</strong> — Hold near or Pulse to light safe zones
+            <strong>Chime-Pylons</strong> — Hold near or Pulse to ignite safe zones that repel lurkers.
           </div>
           <div>
             <img src="../assets/icon-lurker.svg" alt="" class="legend-icon" />
-            <strong>Gloom-Lurkers</strong> — Repel with Flare Pulse (<kbd>Space</kbd>)
+            <strong>Gloom-Lurkers &amp; Mist Weavers</strong> — Avoid contact; banish or stun with Flare Pulse.
           </div>
         </div>
-      </div>
-    </div>
 
-    <!-- Pause Overlay -->
-    <div id="pause-screen" class="overlay hidden">
-      <div class="panel compact-panel">
-        <div class="eyebrow">PAUSED</div>
-        <h2>Resting on the Terrace</h2>
-        <div class="btn-stack">
-          <button id="resume-btn" class="primary-btn">Resume</button>
-          <button id="restart-pause-btn" class="secondary-btn">Restart Run</button>
-          <button id="menu-pause-btn" class="secondary-btn">Title Screen</button>
+        <div class="action-row">
+          <button id="instructions-play-btn" class="primary-btn" type="button">Start Flying</button>
         </div>
       </div>
-    </div>
+    </section>
 
-    <!-- Stage Clear Overlay -->
-    <div id="stage-clear-screen" class="overlay hidden">
+    <!-- ================================================================
+         7. SETTINGS
+         ================================================================ -->
+    <section id="settings-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settings-heading">
+      <div class="panel compact-panel">
+        <header class="panel-header">
+          <div>
+            <div class="eyebrow">PREFERENCES</div>
+            <h2 id="settings-heading">Settings</h2>
+          </div>
+          <button class="back-btn" type="button" data-nav="title">← Menu</button>
+        </header>
+
+        <div class="settings-list">
+          <label class="setting-row">
+            <span>Master Volume</span>
+            <input id="setting-volume" type="range" min="0" max="100" value="80" />
+          </label>
+
+          <label class="setting-row">
+            <span>Sound Effects</span>
+            <input id="setting-sfx" type="checkbox" checked />
+          </label>
+
+          <label class="setting-row">
+            <span>Pip's Compass Arrow</span>
+            <input id="setting-compass" type="checkbox" checked />
+          </label>
+
+          <label class="setting-row">
+            <span>Screen Shake</span>
+            <input id="setting-shake" type="checkbox" checked />
+          </label>
+
+          <label class="setting-row">
+            <span>Floating Score Callouts</span>
+            <input id="setting-callouts" type="checkbox" checked />
+          </label>
+        </div>
+
+        <div class="btn-stack">
+          <button id="reset-progress-btn" class="danger-btn" type="button">Reset Saved Progress</button>
+          <button class="secondary-btn" type="button" data-nav="title">Done</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         8. PAUSE SCREEN
+         ================================================================ -->
+    <section id="pause-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-heading">
+      <div class="panel compact-panel">
+        <div class="eyebrow">PAUSED</div>
+        <h2 id="pause-heading">Resting on the Terrace</h2>
+        <div class="stat-grid">
+          <div class="stat-box"><span>Score</span><strong id="pause-score">0</strong></div>
+          <div class="stat-box"><span>Moths</span><strong id="pause-moths">0 / 10</strong></div>
+        </div>
+        <div class="btn-stack">
+          <button id="resume-btn" class="primary-btn" type="button">Resume</button>
+          <button id="restart-pause-btn" class="secondary-btn" type="button">Restart Terrace</button>
+          <button id="pause-settings-btn" class="secondary-btn" type="button">Settings</button>
+          <button id="menu-pause-btn" class="secondary-btn" type="button">Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGE CLEAR TRANSITION -->
+    <section id="stage-clear-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="clear-title">
       <div class="panel compact-panel">
         <div class="eyebrow" id="clear-eyebrow">TERRACE REKINDLED</div>
         <h2 id="clear-title">Stage 1 Complete</h2>
@@ -133,43 +454,59 @@
           <div class="stat-box"><span>Score</span><strong id="clear-score">0</strong></div>
           <div class="stat-box"><span>Bonus</span><strong id="clear-bonus">+0</strong></div>
         </div>
-        <button id="next-stage-btn" class="primary-btn">Next Terrace</button>
+        <button id="next-stage-btn" class="primary-btn" type="button">Next Terrace</button>
       </div>
-    </div>
+    </section>
 
-    <!-- Victory Overlay -->
-    <div id="victory-screen" class="overlay hidden">
+    <!-- ================================================================
+         9. VICTORY SCREEN
+         ================================================================ -->
+    <section id="victory-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="victory-heading">
       <div class="panel compact-panel">
+        <img src="../assets/emblem-hearth.svg" alt="" class="title-emblem" />
         <div class="eyebrow">DAWN OVER ORIN</div>
-        <h2>The Lighthouse Awakens</h2>
+        <h2 id="victory-heading">The Lighthouse Awakens</h2>
         <p class="panel-copy">Veyra and Pip guided the lost flock home and broke the Long Night.</p>
         <div class="stat-grid">
           <div class="stat-box"><span>Final Score</span><strong id="victory-score">0</strong></div>
           <div class="stat-box"><span>Best Score</span><strong id="victory-best">0</strong></div>
         </div>
+        <div class="stat-grid">
+          <div class="stat-box"><span>Lumin Earned</span><strong id="victory-lumin" class="gold-text">+0</strong></div>
+          <div class="stat-box"><span>Wicks Left</span><strong id="victory-wicks">3</strong></div>
+        </div>
         <div class="btn-stack">
-          <button id="endless-btn" class="primary-btn">Enter Endless Dusk</button>
-          <button id="victory-menu-btn" class="secondary-btn">Play Again</button>
+          <button id="endless-btn" class="primary-btn" type="button">Enter Endless Dusk</button>
+          <button class="secondary-btn" type="button" data-nav="shop">Visit Shop</button>
+          <button id="victory-menu-btn" class="secondary-btn" type="button">Main Menu</button>
         </div>
       </div>
-    </div>
+    </section>
 
-    <!-- Game Over Overlay -->
-    <div id="gameover-screen" class="overlay hidden">
+    <!-- ================================================================
+         10. GAME-OVER SCREEN
+         ================================================================ -->
+    <section id="gameover-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="gameover-heading">
       <div class="panel compact-panel">
         <div class="eyebrow">LANTERN EXTINGUISHED</div>
-        <h2>The Mist Claims the Terrace</h2>
+        <h2 id="gameover-heading">The Mist Claims the Terrace</h2>
         <p id="gameover-subtitle" class="panel-copy">Reached Stage 1 · Moss Courtyard</p>
         <div class="stat-grid">
           <div class="stat-box"><span>Score</span><strong id="gameover-score">0</strong></div>
           <div class="stat-box"><span>Best Score</span><strong id="gameover-best">0</strong></div>
         </div>
+        <div class="stat-grid">
+          <div class="stat-box"><span>Lumin Earned</span><strong id="gameover-lumin" class="gold-text">+0</strong></div>
+          <div class="stat-box"><span>Moths Banked</span><strong id="gameover-moths">0</strong></div>
+        </div>
         <div class="btn-stack">
-          <button id="retry-btn" class="primary-btn">Try Again</button>
-          <button id="gameover-menu-btn" class="secondary-btn">Title Screen</button>
+          <button id="retry-btn" class="primary-btn" type="button">Try Again</button>
+          <button class="secondary-btn" type="button" data-nav="levels">Level Selection</button>
+          <button class="secondary-btn" type="button" data-nav="shop">Upgrade Shop</button>
+          <button id="gameover-menu-btn" class="secondary-btn" type="button">Main Menu</button>
         </div>
       </div>
-    </div>
+    </section>
   </div>
 
   <!-- Ordered Script Modules (works on both file:// and HTTP) -->

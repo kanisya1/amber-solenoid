@@ -60,11 +60,16 @@
 
     syncUI() {
       this.hideAllOverlays();
-      const showHud = this.current !== STATES.TITLE;
+      const showHud = this.current === STATES.PLAYING || this.current === STATES.PAUSED;
       this.hudEl.classList.toggle('hidden', !showHud);
 
       const overlayForState = {
         [STATES.TITLE]: this.overlays.title,
+        [STATES.DASHBOARD]: this.overlays.dashboard,
+        [STATES.LEVEL_SELECT]: this.overlays.levelSelect,
+        [STATES.SHOP]: this.overlays.shop,
+        [STATES.INSTRUCTIONS]: this.overlays.instructions,
+        [STATES.SETTINGS]: this.overlays.settings,
         [STATES.PAUSED]: this.overlays.pause,
         [STATES.STAGE_CLEAR]: this.overlays.stageClear,
         [STATES.VICTORY]: this.overlays.victory,
