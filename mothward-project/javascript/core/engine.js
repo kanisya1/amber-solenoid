@@ -31,13 +31,11 @@
       this.lastTs = performance.now();
 
       this.progress = this.loadProgress();
-      this.settings = {
-        volume: 80,
-        sfx: true,
-        compass: true,
-        shake: true,
-        callouts: true,
-      };
+      this.settings = this.loadSettings();
+      this.settingsReturnState = STATES.TITLE;
+      this.audio.setVolume(this.settings.volume / 100);
+      if (!this.settings.sfx && !this.audio.muted) this.audio.toggleMute();
+      this.player.applyUpgrades(this.progress.upgrades);
 
       this.keys = new Set();
       this.waves = [];
@@ -93,6 +91,38 @@
         clearedStages: 0,
         upgrades: { oilMax: 0, flareRadius: 0, dashCooldown: 0, extraHeart: 0 },
       };
+    }
+
+    loadSettings() {
+      try {
+        const raw = localStorage.getItem(Mothward.Config.SETTINGS_KEY);
+        if (raw) {
+          const s = JSON.parse(raw);
+          return {
+            volume: clamp(Number(s.volume ?? 80), 0, 100),
+            sfx: s.sfx !== false,
+            compass: s.compass !== false,
+            shake: s.shake !== false,
+            callouts: s.callouts !== false,
+          };
+        }
+      } catch {
+        // Ignore storage errors
+      }
+      return { volume: 80, sfx: true, compass: true, shake: true, callouts: true };
+    }
+
+    saveSettings() {
+      try {
+        localStorage.setItem(Mothward.Config.SETTINGS_KEY, JSON.stringify(this.settings));
+      } catch {
+        // Ignore storage errors
+      }
+    }
+
+    getFlareRadius(diff) {
+      const bonus = (this.progress.upgrades.flareRadius || 0) * (Mothward.Config.UPGRADES.flareRadius?.bonusPerLevel || 22);
+      return diff.flareRadius + bonus;
     }
 
     saveProgress() {
@@ -155,6 +185,11 @@
 
     navigate(screenKey) {
       this.syncMetaUI();
+      if (screenKey === 'settings' && this.stateManager.is(STATES.PAUSED)) {
+        this.settingsReturnState = STATES.PAUSED;
+      } else if (screenKey === 'settings') {
+        this.settingsReturnState = STATES.TITLE;
+      }
       const map = {
         title: STATES.TITLE,
         dashboard: STATES.DASHBOARD,
@@ -162,6 +197,7 @@
         shop: STATES.SHOP,
         instructions: STATES.INSTRUCTIONS,
         settings: STATES.SETTINGS,
+        exit: STATES.EXIT,
       };
       const target = map[screenKey] || STATES.TITLE;
       this.stateManager.transition(target);
@@ -178,6 +214,7 @@
       this.waves = [];
       this.particles = [];
       this.floatingTexts = [];
+      this.player.applyUpgrades(this.progress.upgrades);
       this.player.reset(true);
       this.player.hearts = this.getMaxHearts();
       this.level.loadStage(startStageIndex, endless);
@@ -210,6 +247,7 @@
     triggerFlare() {
       if (!this.stateManager.is(STATES.PLAYING)) return;
       const diff = this.getDifficulty();
+      const flareRadius = this.getFlareRadius(diff);
       const result = this.player.tryConsumeFlare(diff);
       if (!result.ok) {
         if (result.reason === 'low_oil') {
@@ -223,7 +261,7 @@
         x: this.player.x,
         y: this.player.y,
         r: 16,
-        maxR: diff.flareRadius,
+        maxR: flareRadius,
         alpha: 0.95,
         color: '#9df7eb',
       });
@@ -231,7 +269,7 @@
       this.shake = Math.max(this.shake, 4);
 
       for (const p of this.level.pylons) {
-        if (!p.lit && dist(this.player.x, this.player.y, p.x, p.y) <= diff.flareRadius + 36) {
+        if (!p.lit && dist(this.player.x, this.player.y, p.x, p.y) <= flareRadius + 36) {
           p.charge = Math.min(100, p.charge + 48);
           spawnParticleBurst(this.particles, p.x, p.y, 10, '#ffd98e', 40, 120);
           if (p.charge >= 100) this.ignitePylon(p);
@@ -241,7 +279,7 @@
       let banished = 0;
       for (let i = this.level.enemies.length - 1; i >= 0; i--) {
         const e = this.level.enemies[i];
-        if (dist(this.player.x, this.player.y, e.x, e.y) <= diff.flareRadius + e.radius) {
+        if (dist(this.player.x, this.player.y, e.x, e.y) <= flareRadius + e.radius) {
           const ang = Math.atan2(e.y - this.player.y, e.x - this.player.x);
           if (e.type === 'weaver' && e.hp > 1) {
             e.hp -= 1;
@@ -619,8 +657,8 @@
         this.ui.hearts.appendChild(span);
       }
 
-      this.ui.oilBar.style.width = `${clamp(this.player.oil, 0, PLAYER.MAX_OIL)}%`;
-      this.ui.oilBar.classList.toggle('low', this.player.oil < 28);
+      this.ui.oilBar.style.width = `${clamp((this.player.oil / this.player.maxOil) * 100, 0, 100)}%`;
+      this.ui.oilBar.classList.toggle('low', this.player.oil < this.player.maxOil * 0.28);
 
       const trailing = this.level.moths.filter((m) => m.collected).length;
       this.ui.chain.textContent = trailing > 0 ? `×${trailing}` : '×1';
@@ -646,11 +684,12 @@
         player: this.player,
         camX: this.camX,
         camY: this.camY,
-        shake: this.shake,
+        shake: this.settings.shake ? this.shake : 0,
         time: this.time,
         waves: this.waves,
         particles: this.particles,
-        floatingTexts: this.floatingTexts,
+        floatingTexts: this.settings.callouts ? this.floatingTexts : [],
+        showCompass: this.settings.compass,
       });
       requestAnimationFrame((nextTs) => this.loop(nextTs));
     }
@@ -707,7 +746,21 @@
       if (this.ui.navShopBtn) this.ui.navShopBtn.addEventListener('click', () => this.navigate('shop'));
       if (this.ui.navInstructionsBtn) this.ui.navInstructionsBtn.addEventListener('click', () => this.navigate('instructions'));
       if (this.ui.navSettingsBtn) this.ui.navSettingsBtn.addEventListener('click', () => this.navigate('settings'));
-      if (this.ui.navEndlessBtn) this.ui.navEndlessBtn.addEventListener('click', () => this.startNewRun(STAGES.length, true));
+      if (this.ui.navExitBtn) {
+        this.ui.navExitBtn.addEventListener('click', () => {
+          this.saveProgress();
+          this.saveSettings();
+          this.navigate('exit');
+        });
+      }
+      if (this.ui.settingsDoneBtn) {
+        this.ui.settingsDoneBtn.addEventListener('click', () => {
+          this.saveSettings();
+          this.stateManager.transition(this.settingsReturnState || STATES.TITLE);
+        });
+      }
+      if (this.ui.reenterBtn) this.ui.reenterBtn.addEventListener('click', () => this.goToTitle());
+      if (this.ui.exitPlayBtn) this.ui.exitPlayBtn.addEventListener('click', () => this.startNewRun(0, false));
       if (this.ui.dashPlayBtn) this.ui.dashPlayBtn.addEventListener('click', () => this.startNewRun(0, false));
       if (this.ui.instructionsPlayBtn) this.ui.instructionsPlayBtn.addEventListener('click', () => this.startNewRun(0, false));
       if (this.ui.pauseSettingsBtn) this.ui.pauseSettingsBtn.addEventListener('click', () => this.navigate('settings'));
@@ -738,32 +791,49 @@
           if (this.progress.lumin < cost) return;
           this.progress.lumin -= cost;
           this.progress.upgrades[key] = lvl + 1;
+          this.player.applyUpgrades(this.progress.upgrades);
           this.saveProgress();
           this.audio.playPylonLit();
           this.syncMetaUI();
         });
       });
 
-      // Settings controls
+      // Settings controls — apply immediately and persist to localStorage
+      if (this.ui.settingVolume) {
+        this.ui.settingVolume.value = String(this.settings.volume);
+        this.ui.settingVolume.addEventListener('input', (e) => {
+          this.settings.volume = clamp(Number(e.target.value), 0, 100);
+          this.audio.setVolume(this.settings.volume / 100);
+          this.saveSettings();
+        });
+      }
       if (this.ui.settingSfx) {
+        this.ui.settingSfx.checked = this.settings.sfx;
         this.ui.settingSfx.addEventListener('change', (e) => {
           this.settings.sfx = e.target.checked;
           if (this.audio.muted === this.settings.sfx) this.audio.toggleMute();
+          this.saveSettings();
         });
       }
       if (this.ui.settingCompass) {
+        this.ui.settingCompass.checked = this.settings.compass;
         this.ui.settingCompass.addEventListener('change', (e) => {
           this.settings.compass = e.target.checked;
+          this.saveSettings();
         });
       }
       if (this.ui.settingShake) {
+        this.ui.settingShake.checked = this.settings.shake;
         this.ui.settingShake.addEventListener('change', (e) => {
           this.settings.shake = e.target.checked;
+          this.saveSettings();
         });
       }
       if (this.ui.settingCallouts) {
+        this.ui.settingCallouts.checked = this.settings.callouts;
         this.ui.settingCallouts.addEventListener('change', (e) => {
           this.settings.callouts = e.target.checked;
+          this.saveSettings();
         });
       }
       if (this.ui.resetProgressBtn) {
