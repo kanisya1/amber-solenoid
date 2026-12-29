@@ -11,6 +11,7 @@
     HEARTH_RADIUS: 72,
     STORAGE_KEY: 'mothward_project_best_v1',
     SAVE_KEY: 'mothward_project_save_v2',
+    SETTINGS_KEY: 'mothward_project_settings_v1',
 
     STATES: Object.freeze({
       TITLE: 'title',
@@ -24,6 +25,7 @@
       STAGE_CLEAR: 'stageclear',
       VICTORY: 'victory',
       GAME_OVER: 'gameover',
+      EXIT: 'exit',
     }),
 
     UPGRADES: Object.freeze({

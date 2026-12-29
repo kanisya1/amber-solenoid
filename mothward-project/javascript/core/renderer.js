@@ -31,7 +31,7 @@
 
     render(scene) {
       const { ctx, vw, vh } = this;
-      const { level, player, camX, camY, shake, time, waves, particles, floatingTexts } = scene;
+      const { level, player, camX, camY, shake, time, waves, particles, floatingTexts, showCompass = true } = scene;
       const pal = level.currentStage.palette;
 
       const bgGrad = ctx.createRadialGradient(vw * 0.5, vh * 0.5, 60, vw * 0.5, vh * 0.5, Math.max(vw, vh) * 0.72);
@@ -54,7 +54,7 @@
       this.drawMoths(level.moths);
       this.drawAfterimages(player.afterimages);
       this.drawEnemies(level.enemies);
-      this.drawPlayer(player, level, time);
+      this.drawPlayer(player, level, time, showCompass);
       this.drawParticles(particles);
       this.drawFloatingTexts(floatingTexts);
 
@@ -371,7 +371,7 @@
       }
     }
 
-    drawPlayer(player, level, time) {
+    drawPlayer(player, level, time, showCompass = true) {
       const { ctx } = this;
       const lightR = 95 + player.oil * 1.15;
       const pGlow = ctx.createRadialGradient(player.x, player.y, 8, player.x, player.y, lightR);
@@ -456,7 +456,7 @@
         level.bankedMoths,
         level.currentStage.mothGoal
       );
-      if (target) {
+      if (showCompass && target) {
         const cx = player.x + Math.cos(target.angle) * 44;
         const cy = player.y + Math.sin(target.angle) * 44;
         ctx.save();

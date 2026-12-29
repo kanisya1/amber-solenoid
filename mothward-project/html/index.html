@@ -111,8 +111,8 @@
             <span>Choose Terrace</span>
           </button>
           <button id="nav-dashboard-btn" class="nav-tile" type="button">
-            <strong>Dashboard</strong>
-            <span>Stats &amp; Progress</span>
+            <strong>Progress</strong>
+            <span>Stats &amp; Dashboard</span>
           </button>
           <button id="nav-shop-btn" class="nav-tile" type="button">
             <strong>Shop</strong>
@@ -126,9 +126,9 @@
             <strong>Settings</strong>
             <span>Audio &amp; Options</span>
           </button>
-          <button id="nav-endless-btn" class="nav-tile" type="button">
-            <strong>Endless Dusk</strong>
-            <span>Survival Run</span>
+          <button id="nav-exit-btn" class="nav-tile exit-tile" type="button">
+            <strong>Exit</strong>
+            <span>Leave Terrace</span>
           </button>
         </nav>
 
@@ -419,7 +419,7 @@
 
         <div class="btn-stack">
           <button id="reset-progress-btn" class="danger-btn" type="button">Reset Saved Progress</button>
-          <button class="secondary-btn" type="button" data-nav="title">Done</button>
+          <button id="settings-done-btn" class="secondary-btn" type="button">Done</button>
         </div>
       </div>
     </section>
@@ -504,6 +504,22 @@
           <button class="secondary-btn" type="button" data-nav="levels">Level Selection</button>
           <button class="secondary-btn" type="button" data-nav="shop">Upgrade Shop</button>
           <button id="gameover-menu-btn" class="secondary-btn" type="button">Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         11. EXIT / FAREWELL SCREEN
+         ================================================================ -->
+    <section id="exit-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="exit-heading">
+      <div class="panel compact-panel">
+        <img src="../assets/emblem-hearth.svg" alt="" class="title-emblem" />
+        <div class="eyebrow">LANTERN RESTED</div>
+        <h2 id="exit-heading">Farewell from Sunken Orin</h2>
+        <p class="panel-copy">Your progress, Lumin, and upgrades are safely saved in your browser. Close this tab anytime or return to the terrace.</p>
+        <div class="btn-stack">
+          <button id="reenter-btn" class="primary-btn" type="button">Return to Main Menu</button>
+          <button id="exit-play-btn" class="secondary-btn" type="button">Resume Flying</button>
         </div>
       </div>
     </section>

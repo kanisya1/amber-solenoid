@@ -74,6 +74,7 @@
         [STATES.STAGE_CLEAR]: this.overlays.stageClear,
         [STATES.VICTORY]: this.overlays.victory,
         [STATES.GAME_OVER]: this.overlays.gameover,
+        [STATES.EXIT]: this.overlays.exit,
       };
 
       const target = overlayForState[this.current];

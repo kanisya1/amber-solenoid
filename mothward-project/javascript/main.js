@@ -67,7 +67,10 @@
       navShopBtn: byId('nav-shop-btn'),
       navInstructionsBtn: byId('nav-instructions-btn'),
       navSettingsBtn: byId('nav-settings-btn'),
-      navEndlessBtn: byId('nav-endless-btn'),
+      navExitBtn: byId('nav-exit-btn'),
+      settingsDoneBtn: byId('settings-done-btn'),
+      reenterBtn: byId('reenter-btn'),
+      exitPlayBtn: byId('exit-play-btn'),
       instructionsPlayBtn: byId('instructions-play-btn'),
       resetProgressBtn: byId('reset-progress-btn'),
 
@@ -97,6 +100,7 @@
         stageClear: byId('stage-clear-screen'),
         victory: byId('victory-screen'),
         gameover: byId('gameover-screen'),
+        exit: byId('exit-screen'),
       },
     };
 
