@@ -75,6 +75,19 @@
       this.tone(360, 0.18, 'sine', 0.055, 150);
     }
 
+    playJump(isDouble = false) {
+      if (isDouble) {
+        this.tone(340, 0.16, 'triangle', 0.05, 640);
+      } else {
+        this.tone(240, 0.14, 'sine', 0.05, 480);
+      }
+    }
+
+    playLand(intensity = 0.6) {
+      const vol = 0.025 + Math.min(1, intensity) * 0.04;
+      this.tone(125, 0.11, 'triangle', vol, 58);
+    }
+
     playPylonLit() {
       const chord = [261.63, 392.0, 493.88, 659.25];
       chord.forEach((f, i) => this.tone(f, 0.9, 'triangle', 0.055, null, i * 0.04));
