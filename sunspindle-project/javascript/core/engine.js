@@ -176,8 +176,10 @@
       this.player.setGrappleBonus(this.save.upgrades.grappleRange || 0);
       this.player.sails = this.getMaxSails();
       this.level.loadSector(sectorIndex, this.getDiff(), endless);
+      this.player.x = this.level.spawnX;
+      this.player.y = this.level.spawnY;
       this.camX = this.player.x;
-      this.camY = this.player.y;
+      this.camY = this.player.y - 80;
       this.states.transition(STATES.PLAYING);
       this.syncMetaUI();
       this.updateHUD();
@@ -192,6 +194,8 @@
       this.popups = [];
       this.player.reset(false);
       this.level.loadSector(nextIdx, this.getDiff(), endless || this.level.endlessMode);
+      this.player.x = this.level.spawnX;
+      this.player.y = this.level.spawnY;
       this.states.transition(STATES.PLAYING);
       this.updateHUD();
     }
@@ -353,7 +357,9 @@
           this.audio.playGate(this.combo);
           burstParticles(this.particles, g.x, g.y, 18, '#34dfd2', 60, 210);
           addPopup(this.popups, g.x, g.y - 26, `GATE ×${this.combo} +${pts}`, '#8afff5');
-          this.checkClear();
+          if (this.level.isSectorComplete()) {
+            addPopup(this.popups, pc.x, pc.y - 44, 'EXIT ARCH OPEN!', '#ffe5a3');
+          }
         }
       }
 
@@ -372,6 +378,44 @@
           this.audio.playCargo();
           burstParticles(this.particles, c.x, c.y, 14, '#f5c16c', 45, 160);
           addPopup(this.popups, c.x, c.y - 22, `CARGO +${pts}`, '#ffe4a3');
+          if (this.level.isSectorComplete()) {
+            addPopup(this.popups, pc.x, pc.y - 44, 'EXIT ARCH OPEN!', '#ffe5a3');
+          }
+        }
+      }
+
+      // Brass Way-Flag Checkpoints
+      for (const cp of this.level.checkpoints) {
+        if (!cp.reached && dist(pc.x, pc.y, cp.x, cp.y - 22) < 42) {
+          cp.reached = true;
+          this.level.spawnX = cp.x;
+          this.level.spawnY = cp.y;
+          this.audio.playCargo();
+          burstParticles(this.particles, cp.x, cp.y - 38, 16, '#34dfd2', 40, 150);
+          addPopup(this.popups, cp.x, cp.y - 54, `${cp.label.toUpperCase()} SAVED`, '#8afff5');
+        }
+      }
+
+      // Ground Storm-Bramble obstacles
+      for (const ob of this.level.obstacles) {
+        const hitX = this.player.x + 11 > ob.x && this.player.x - 11 < ob.x + ob.w;
+        const hitY = this.player.y > ob.y - ob.h + 4 && this.player.y - this.player.height < ob.y;
+        if (hitX && hitY) {
+          this.hurtPlayer('BRAMBLE HIT');
+          if (this.player.sails > 0) {
+            this.player.x = this.level.spawnX;
+            this.player.y = this.level.spawnY;
+            this.player.vx = 0;
+            this.player.vy = -120;
+          }
+          break;
+        }
+      }
+
+      // Reachable Sun-Arch Exit Portal
+      if (this.level.exitPortal && this.level.isSectorComplete()) {
+        const ex = this.level.exitPortal;
+        if (dist(pc.x, pc.y, ex.x, ex.y - 36) < ex.r + 22) {
           this.checkClear();
         }
       }

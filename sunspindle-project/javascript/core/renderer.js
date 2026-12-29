@@ -112,6 +112,110 @@
       // Floating sunlit sky-island platforms
       this.drawPlatforms(level.platforms);
 
+      // Introductory mechanic signposts
+      if (level.hints && level.hints.length > 0) {
+        ctx.textAlign = 'center';
+        ctx.font = '700 11px "Segoe UI", system-ui, sans-serif';
+        for (const hint of level.hints) {
+          const w = Math.max(110, hint.text.length * 6.8 + 18);
+          ctx.fillStyle = 'rgba(10, 28, 44, 0.62)';
+          ctx.strokeStyle = 'rgba(255, 244, 224, 0.25)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.roundRect(hint.x - w / 2, hint.y - 12, w, 22, 11);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#fff5e0';
+          ctx.fillText(hint.text, hint.x, hint.y + 3);
+        }
+      }
+
+      // Ground Storm-Bramble obstacles
+      if (level.obstacles) {
+        for (const ob of level.obstacles) {
+          const spikes = 3;
+          const sw = ob.w / spikes;
+          for (let i = 0; i < spikes; i++) {
+            const sx = ob.x + i * sw;
+            ctx.fillStyle = '#c93b2e';
+            ctx.strokeStyle = '#ff9885';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(sx, ob.y);
+            ctx.lineTo(sx + sw * 0.5, ob.y - ob.h);
+            ctx.lineTo(sx + sw, ob.y);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+      }
+
+      // Brass Way-Flag Checkpoints
+      if (level.checkpoints) {
+        for (const cp of level.checkpoints) {
+          const poleH = 44;
+          ctx.strokeStyle = cp.reached ? '#f5c16c' : 'rgba(255, 244, 224, 0.55)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(cp.x, cp.y);
+          ctx.lineTo(cp.x, cp.y - poleH);
+          ctx.stroke();
+
+          const wave = Math.sin(elapsed * (cp.reached ? 8 : 3)) * 4;
+          ctx.fillStyle = cp.reached ? '#34dfd2' : '#7b8fa1';
+          ctx.beginPath();
+          ctx.moveTo(cp.x, cp.y - poleH + 2);
+          ctx.lineTo(cp.x + 22, cp.y - poleH + 9 + wave * 0.5);
+          ctx.lineTo(cp.x, cp.y - poleH + 18);
+          ctx.closePath();
+          ctx.fill();
+
+          if (cp.reached) {
+            ctx.fillStyle = 'rgba(52, 223, 210, 0.22)';
+            ctx.beginPath();
+            ctx.arc(cp.x, cp.y - poleH, 14, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      // Reachable Sun-Arch Exit Portal
+      if (level.exitPortal) {
+        const ex = level.exitPortal;
+        const unlocked = level.isSectorComplete();
+        const pulse = 1 + Math.sin(elapsed * 4.5) * 0.08;
+
+        ctx.save();
+        ctx.translate(ex.x, ex.y - 36);
+        if (unlocked) {
+          const eg = ctx.createRadialGradient(0, 0, 6, 0, 0, ex.r * 1.9 * pulse);
+          eg.addColorStop(0, 'rgba(255, 250, 224, 0.85)');
+          eg.addColorStop(0.45, 'rgba(52, 223, 210, 0.42)');
+          eg.addColorStop(1, 'rgba(52, 223, 210, 0)');
+          ctx.fillStyle = eg;
+          ctx.beginPath();
+          ctx.arc(0, 0, ex.r * 1.9 * pulse, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = unlocked ? 'rgba(52, 223, 210, 0.28)' : 'rgba(14, 36, 56, 0.55)';
+        ctx.strokeStyle = unlocked ? '#ffe5a3' : 'rgba(245, 193, 108, 0.45)';
+        ctx.lineWidth = unlocked ? 5 : 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, ex.r, Math.PI, 0);
+        ctx.lineTo(ex.r, 36);
+        ctx.lineTo(-ex.r, 36);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = unlocked ? '#fff8eb' : 'rgba(255, 244, 224, 0.65)';
+        ctx.font = '800 10px "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(unlocked ? 'EXIT OPEN' : 'COLLECT ALL', 0, 4);
+        ctx.restore();
+      }
+
       // Brass Sky-Anchors
       const pc = player.getCenter();
       for (const a of level.anchors) {

@@ -27,6 +27,12 @@
       this.gates = [];
       this.cargos = [];
       this.hazards = [];
+      this.obstacles = [];
+      this.checkpoints = [];
+      this.hints = [];
+      this.exitPortal = null;
+      this.spawnX = -700;
+      this.spawnY = GROUND_Y;
 
       this.buildScenery();
     }
@@ -120,6 +126,86 @@
       this.platforms = this.buildPlatforms(idx);
       const ledges = this.platforms.filter((p) => p.oneWay);
 
+      this.spawnX = -700;
+      this.spawnY = GROUND_Y;
+      this.obstacles = [];
+      this.checkpoints = [];
+      this.hints = [];
+
+      // Sector 1: handcrafted introductory level teaching core mechanics left-to-right
+      if (idx === 0) {
+        this.platforms = [
+          { x: -HALF_W, y: GROUND_Y, w: WORLD_W, h: 200, oneWay: false, kind: 'ground' },
+          { x: -490, y: 265, w: 200, h: 24, oneWay: true, kind: 'island' },
+          { x: -200, y: 195, w: 220, h: 24, oneWay: true, kind: 'island' },
+          { x: 110, y: 245, w: 220, h: 24, oneWay: true, kind: 'island' },
+          { x: 400, y: 175, w: 230, h: 24, oneWay: true, kind: 'island' },
+          { x: 640, y: 115, w: 220, h: 24, oneWay: true, kind: 'island' },
+        ];
+
+        this.thermals = [
+          { x: 25, y: GROUND_Y, w: 108, h: 360, phase: 0.4 },
+          { x: 350, y: GROUND_Y, w: 108, h: 390, phase: 1.8 },
+        ];
+
+        this.anchors = [
+          { x: -90, y: 65, pulse: 0.2 },
+          { x: 220, y: 95, pulse: 1.4 },
+          { x: 515, y: 35, pulse: 2.6 },
+        ];
+
+        this.gates = [
+          { x: -390, y: 195, r: 42, rot: 0.2, cleared: false },
+          { x: -90, y: 120, r: 42, rot: 1.1, cleared: false },
+          { x: 220, y: 165, r: 42, rot: 2.0, cleared: false },
+          { x: 515, y: 105, r: 42, rot: 2.8, cleared: false },
+        ];
+
+        this.cargos = [
+          { x: -560, y: GROUND_Y - 36, bob: 0.2, collected: false },
+          { x: -340, y: 228, bob: 1.0, collected: false },
+          { x: -35, y: 158, bob: 1.8, collected: false },
+          { x: 185, y: 208, bob: 2.5, collected: false },
+          { x: 475, y: 138, bob: 3.1, collected: false },
+        ];
+
+        this.obstacles = [
+          { x: -610, y: GROUND_Y, w: 44, h: 28 },
+          { x: -245, y: GROUND_Y, w: 48, h: 28 },
+          { x: 285, y: GROUND_Y, w: 48, h: 28 },
+        ];
+
+        this.checkpoints = [
+          { x: -90, y: 195, reached: false, label: 'Checkpoint 1' },
+          { x: 515, y: 175, reached: false, label: 'Checkpoint 2' },
+        ];
+
+        this.exitPortal = {
+          x: 750,
+          y: 115,
+          r: 34,
+          pulse: 0,
+        };
+
+        this.hints = [
+          { x: -690, y: GROUND_Y - 92, text: '[A / D] Run · [Space] Jump' },
+          { x: -390, y: 128, text: 'Thread Wind-Gates' },
+          { x: -90, y: 15, text: 'Hold [E] near Brass Anchors' },
+          { x: 220, y: 286, text: 'Jump over Storm-Brambles' },
+          { x: 750, y: 26, text: 'Sun-Arch Exit' },
+        ];
+
+        this.hazards = [
+          { type: 'squall', x: -160, y: 95, vx: 42, vy: 0, r: 26, spin: 0.5 },
+          { type: 'squall', x: 350, y: 80, vx: -40, vy: 20, r: 26, spin: 2.1 },
+        ];
+        return;
+      }
+
+      // Subsequent sectors & Endless Gale
+      this.spawnX = 0;
+      this.spawnY = GROUND_Y;
+
       this.thermals = [];
       for (let i = 0; i < this.currentSector.thermals; i++) {
         this.thermals.push({
@@ -163,6 +249,23 @@
           collected: false,
         });
       }
+
+      this.checkpoints = ledges.slice(0, 2).map((l, i) => ({
+        x: l.x + l.w * 0.5,
+        y: l.y,
+        reached: false,
+        label: `Checkpoint ${i + 1}`,
+      }));
+
+      const exitLedge = ledges[ledges.length - 1];
+      this.exitPortal = exitLedge
+        ? { x: exitLedge.x + exitLedge.w * 0.5, y: exitLedge.y, r: 34, pulse: 0 }
+        : { x: 640, y: GROUND_Y, r: 34, pulse: 0 };
+
+      this.obstacles = [
+        { x: -340, y: GROUND_Y, w: 48, h: 28 },
+        { x: 260, y: GROUND_Y, w: 48, h: 28 },
+      ];
 
       this.hazards = [];
       for (let i = 0; i < this.currentSector.squalls; i++) {
