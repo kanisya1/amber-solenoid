@@ -10,7 +10,12 @@
     constructor() {
       this.ctx = null;
       this.muted = false;
+      this.volume = 0.8;
       this.onMuteChange = null;
+    }
+
+    setVolume(value) {
+      this.volume = Math.max(0, Math.min(1, Number(value)));
     }
 
     unlock() {
@@ -38,8 +43,9 @@
       osc.frequency.setValueAtTime(freq, now);
       if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + dur);
 
+      const effectiveVol = Math.max(0.0001, vol * this.volume);
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+      gain.gain.linearRampToValueAtTime(effectiveVol, now + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
 
       osc.connect(gain);

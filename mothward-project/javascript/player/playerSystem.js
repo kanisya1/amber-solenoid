@@ -10,7 +10,16 @@
    */
   class PlayerSystem {
     constructor() {
+      this.maxOil = PLAYER.MAX_OIL;
+      this.dashCooldownDuration = PLAYER.DASH_COOLDOWN;
       this.reset(true);
+    }
+
+    applyUpgrades(upgrades = {}) {
+      const oilBonus = (upgrades.oilMax || 0) * (Mothward.Config.UPGRADES.oilMax?.bonusPerLevel || 18);
+      const dashCut = (upgrades.dashCooldown || 0) * (Mothward.Config.UPGRADES.dashCooldown?.bonusPerLevel || 0.14);
+      this.maxOil = PLAYER.MAX_OIL + oilBonus;
+      this.dashCooldownDuration = Math.max(0.35, PLAYER.DASH_COOLDOWN * (1 - dashCut));
     }
 
     reset(fullReset = false) {
@@ -19,7 +28,7 @@
       this.vx = 0;
       this.vy = 0;
       this.angle = -Math.PI / 2;
-      this.oil = PLAYER.MAX_OIL;
+      this.oil = this.maxOil;
       this.emptyOilTimer = 0;
       this.invuln = PLAYER.INVULN_SPAWN;
       this.dashCooldown = 0;
@@ -103,14 +112,14 @@
     updateOil(dt, stage, diff, pylons, onOutOfOil) {
       const inHearth = dist(this.x, this.y, 0, 0) <= HEARTH_RADIUS + 26;
       if (inHearth) {
-        this.oil = Math.min(PLAYER.MAX_OIL, this.oil + 36 * dt);
+        this.oil = Math.min(this.maxOil, this.oil + 36 * dt);
         this.emptyOilTimer = 0;
         return;
       }
 
       const nearLitPylon = pylons.some((p) => p.lit && dist(this.x, this.y, p.x, p.y) < p.safeRadius);
       if (nearLitPylon) {
-        this.oil = Math.min(PLAYER.MAX_OIL, this.oil + diff.oilRegen * dt);
+        this.oil = Math.min(this.maxOil, this.oil + diff.oilRegen * dt);
       } else {
         this.oil = Math.max(0, this.oil - stage.oilDrainRate * diff.oilDrain * dt);
       }
@@ -119,7 +128,7 @@
         this.emptyOilTimer += dt;
         if (this.emptyOilTimer >= 2.2) {
           this.emptyOilTimer = 0;
-          this.oil = 35;
+          this.oil = Math.min(this.maxOil, 35);
           onOutOfOil();
         }
       } else {
@@ -137,7 +146,7 @@
       this.vy = dy * PLAYER.DASH_SPEED;
       this.angle = Math.atan2(dy, dx);
       this.dashTimer = PLAYER.DASH_DURATION;
-      this.dashCooldown = PLAYER.DASH_COOLDOWN;
+      this.dashCooldown = this.dashCooldownDuration;
       this.invuln = Math.max(this.invuln, 0.28);
       return true;
     }
