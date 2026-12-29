@@ -23,6 +23,14 @@
       muteBtn: byId('mute-btn'),
       pauseBtn: byId('pause-btn'),
 
+      // Mobile touch controls
+      touchLeft: byId('touch-left'),
+      touchRight: byId('touch-right'),
+      touchDown: byId('touch-down'),
+      touchJump: byId('touch-jump'),
+      touchBoost: byId('touch-boost'),
+      touchInteract: byId('touch-interact'),
+
       // Dashboard
       dashRank: byId('dash-rank'),
       dashCredits: byId('dash-credits'),

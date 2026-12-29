@@ -473,11 +473,13 @@
       window.addEventListener('blur', () => {
         this.keys.clear();
         this.toggleGrapple(false);
+        document.querySelectorAll('.touch-btn.pressed').forEach((b) => b.classList.remove('pressed'));
       });
       this.states.subscribe((next) => {
         if (next !== STATES.PLAYING) {
           this.keys.clear();
           this.player.releaseGrapple();
+          document.querySelectorAll('.touch-btn.pressed').forEach((b) => b.classList.remove('pressed'));
         }
       });
 
@@ -500,6 +502,87 @@
         if (e.code === 'Space' || e.code === 'KeyW' || e.code === 'ArrowUp') this.player.releaseJump();
         if (e.code === 'KeyE' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.toggleGrapple(false);
       });
+
+      // Mobile touch controls (multi-touch safe via Pointer Events)
+      const bindHoldKey = (el, keyCode) => {
+        if (!el) return;
+        const press = (e) => {
+          e.preventDefault();
+          this.audio.unlock();
+          el.classList.add('pressed');
+          if (el.setPointerCapture) {
+            try { el.setPointerCapture(e.pointerId); } catch {}
+          }
+          this.keys.add(keyCode);
+        };
+        const release = (e) => {
+          e.preventDefault();
+          el.classList.remove('pressed');
+          this.keys.delete(keyCode);
+        };
+        el.addEventListener('pointerdown', press);
+        el.addEventListener('pointerup', release);
+        el.addEventListener('pointercancel', release);
+        el.addEventListener('pointerleave', release);
+      };
+
+      bindHoldKey(this.ui.touchLeft, 'ArrowLeft');
+      bindHoldKey(this.ui.touchRight, 'ArrowRight');
+      bindHoldKey(this.ui.touchDown, 'ArrowDown');
+
+      if (this.ui.touchJump) {
+        const el = this.ui.touchJump;
+        el.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          this.audio.unlock();
+          el.classList.add('pressed');
+          if (el.setPointerCapture) {
+            try { el.setPointerCapture(e.pointerId); } catch {}
+          }
+          if (this.states.is(STATES.PLAYING)) this.player.queueJump(this.keys);
+        });
+        const releaseJumpTouch = (e) => {
+          e.preventDefault();
+          el.classList.remove('pressed');
+          this.player.releaseJump();
+        };
+        el.addEventListener('pointerup', releaseJumpTouch);
+        el.addEventListener('pointercancel', releaseJumpTouch);
+      }
+
+      if (this.ui.touchInteract) {
+        const el = this.ui.touchInteract;
+        el.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          this.audio.unlock();
+          el.classList.add('pressed');
+          if (el.setPointerCapture) {
+            try { el.setPointerCapture(e.pointerId); } catch {}
+          }
+          this.toggleGrapple(true);
+        });
+        const releaseGrappleTouch = (e) => {
+          e.preventDefault();
+          el.classList.remove('pressed');
+          this.toggleGrapple(false);
+        };
+        el.addEventListener('pointerup', releaseGrappleTouch);
+        el.addEventListener('pointercancel', releaseGrappleTouch);
+      }
+
+      if (this.ui.touchBoost) {
+        const el = this.ui.touchBoost;
+        el.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          this.audio.unlock();
+          el.classList.add('pressed');
+          this.triggerBoost();
+        });
+        const clearBoost = () => el.classList.remove('pressed');
+        el.addEventListener('pointerup', clearBoost);
+        el.addEventListener('pointercancel', clearBoost);
+        el.addEventListener('pointerleave', clearBoost);
+      }
 
       this.ui.canvas.addEventListener('mousedown', (e) => {
         this.audio.unlock();

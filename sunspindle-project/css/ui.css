@@ -729,11 +729,101 @@ h3 {
   cursor: pointer;
 }
 
+/* Mobile Touch Controls */
+.touch-controls {
+  position: absolute;
+  left: max(14px, env(safe-area-inset-left));
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  display: none;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.touch-pad-left,
+.touch-pad-right {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.touch-btn {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 244, 224, 0.36);
+  background: linear-gradient(180deg, rgba(16, 46, 74, 0.72), rgba(8, 24, 40, 0.8));
+  color: var(--cream);
+  font-size: 18px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 22px rgba(6, 18, 30, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  cursor: pointer;
+  transition: transform 0.08s ease, background 0.1s ease, border-color 0.1s ease;
+}
+
+.touch-btn-sm {
+  width: 46px;
+  height: 46px;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+
+.touch-btn-jump {
+  width: 64px;
+  height: 64px;
+  border-color: rgba(52, 223, 210, 0.65);
+  background: linear-gradient(180deg, rgba(52, 223, 210, 0.32), rgba(10, 32, 50, 0.82));
+}
+
+.touch-btn-interact {
+  border-color: rgba(245, 193, 108, 0.65);
+  color: var(--brass);
+}
+
+.touch-btn-boost {
+  width: 52px;
+  height: 52px;
+  border-color: rgba(255, 107, 87, 0.58);
+  color: var(--coral);
+}
+
+.touch-btn.pressed,
+.touch-btn:active {
+  transform: scale(0.92);
+  border-color: var(--brass);
+  background: linear-gradient(180deg, rgba(245, 193, 108, 0.36), rgba(14, 38, 60, 0.9));
+}
+
 /* Responsive */
+@media (hover: none) and (pointer: coarse) {
+  .touch-controls { display: flex; }
+  .hud-bottom { display: none; }
+}
+
 @media (max-width: 900px) {
+  .touch-controls { display: flex; }
   .hud-bottom { display: none; }
   .hud-center { order: 3; width: 100%; }
   .hud-top { align-items: center; }
+}
+
+@media (max-width: 520px) {
+  .touch-btn { width: 50px; height: 50px; font-size: 16px; }
+  .touch-btn-sm { width: 40px; height: 40px; font-size: 12px; }
+  .touch-btn-jump { width: 56px; height: 56px; }
+  .touch-btn-boost { width: 46px; height: 46px; }
+  .touch-pad-left, .touch-pad-right { gap: 7px; }
 }
 
 @media (max-width: 680px) {

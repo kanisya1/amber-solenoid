@@ -64,11 +64,25 @@
         </div>
       </header>
 
+      <!-- Mobile Touch Controls (auto-shown on touch / narrow screens) -->
+      <div id="touch-controls" class="touch-controls" aria-label="Touch controls">
+        <div class="touch-pad-left">
+          <button id="touch-left" class="touch-btn" type="button" aria-label="Move Left">◀</button>
+          <button id="touch-down" class="touch-btn touch-btn-sm" type="button" aria-label="Drop through ledge">▼</button>
+          <button id="touch-right" class="touch-btn" type="button" aria-label="Move Right">▶</button>
+        </div>
+        <div class="touch-pad-right">
+          <button id="touch-interact" class="touch-btn touch-btn-interact" type="button" aria-label="Grapple Anchor">E</button>
+          <button id="touch-boost" class="touch-btn touch-btn-boost" type="button" aria-label="Gust Boost">⚡</button>
+          <button id="touch-jump" class="touch-btn touch-btn-jump" type="button" aria-label="Jump">▲</button>
+        </div>
+      </div>
+
       <footer class="hud-bottom">
         <span><kbd>A/D</kbd> <kbd>←/→</kbd> Run</span>
-        <span><kbd>Space</kbd> / <kbd>W</kbd> Jump (×2)</span>
-        <span><kbd>F</kbd> / Click Gust Boost</span>
+        <span><kbd>Space</kbd> / <kbd>W</kbd> / <kbd>↑</kbd> Jump (×2)</span>
         <span><kbd>E</kbd> / <kbd>Shift</kbd> Grapple</span>
+        <span><kbd>F</kbd> / Click Boost</span>
         <span><kbd>P</kbd> Pause</span>
       </footer>
     </section>

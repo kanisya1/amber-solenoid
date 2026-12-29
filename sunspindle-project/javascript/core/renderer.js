@@ -116,13 +116,24 @@
       const pc = player.getCenter();
       for (const a of level.anchors) {
         if (dist(pc.x, pc.y, a.x, a.y) < player.grappleRange) {
-          ctx.strokeStyle = 'rgba(245, 193, 108, 0.4)';
+          ctx.strokeStyle = 'rgba(245, 193, 108, 0.42)';
           ctx.lineWidth = 1.6;
           ctx.setLineDash([5, 6]);
           ctx.beginPath();
           ctx.arc(a.x, a.y, 26, 0, Math.PI * 2);
           ctx.stroke();
           ctx.setLineDash([]);
+
+          if (!player.grapple) {
+            ctx.fillStyle = 'rgba(10, 28, 44, 0.84)';
+            ctx.beginPath();
+            ctx.roundRect(a.x - 12, a.y - 40, 24, 18, 6);
+            ctx.fill();
+            ctx.fillStyle = '#f5c16c';
+            ctx.font = '800 10px "Segoe UI", system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('E', a.x, a.y - 27.5);
+          }
         }
         ctx.fillStyle = '#0e2438';
         ctx.beginPath();
