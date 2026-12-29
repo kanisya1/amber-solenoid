@@ -469,6 +469,11 @@ h3 {
   box-shadow: 0 0 20px rgba(245, 193, 108, 0.24);
 }
 
+.exit-tile:hover {
+  border-color: rgba(255, 107, 87, 0.65);
+  background: rgba(255, 107, 87, 0.16);
+}
+
 .meta-line {
   margin-top: 14px;
   display: flex;

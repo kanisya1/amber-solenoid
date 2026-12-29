@@ -56,6 +56,7 @@
         [STATES.SECTOR_CLEAR]: this.overlays.clear,
         [STATES.VICTORY]: this.overlays.victory,
         [STATES.GAME_OVER]: this.overlays.gameover,
+        [STATES.EXIT]: this.overlays.exit,
       };
       if (map[this.current]) map[this.current].classList.remove('hidden');
     }

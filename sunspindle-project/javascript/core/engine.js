@@ -42,6 +42,9 @@
       this.audio.onMuteChange = (muted) => {
         this.ui.muteBtn.classList.toggle('muted', muted);
         this.ui.muteBtn.textContent = muted ? '✕' : '♪';
+        this.settings.sfx = !muted;
+        if (this.ui.settingSfx) this.ui.settingSfx.checked = !muted;
+        this.persistSettings();
       };
 
       this.bindEvents();
@@ -146,6 +149,7 @@
         shop: STATES.SHOP,
         instructions: STATES.INSTRUCTIONS,
         settings: STATES.SETTINGS,
+        exit: STATES.EXIT,
       };
       this.states.transition(map[key] || STATES.TITLE);
     }
@@ -488,7 +492,15 @@
       });
 
       this.ui.startBtn.addEventListener('click', () => this.startRun(0, false));
-      if (this.ui.navEndlessBtn) this.ui.navEndlessBtn.addEventListener('click', () => this.startRun(SECTORS.length, true));
+      if (this.ui.navExitBtn) {
+        this.ui.navExitBtn.addEventListener('click', () => {
+          this.persistSave();
+          this.persistSettings();
+          this.navigate('exit');
+        });
+      }
+      if (this.ui.exitMenuBtn) this.ui.exitMenuBtn.addEventListener('click', () => this.navigate('title'));
+      if (this.ui.exitPlayBtn) this.ui.exitPlayBtn.addEventListener('click', () => this.startRun(0, false));
       if (this.ui.dashPlayBtn) this.ui.dashPlayBtn.addEventListener('click', () => this.startRun(0, false));
       if (this.ui.instPlayBtn) this.ui.instPlayBtn.addEventListener('click', () => this.startRun(0, false));
       this.ui.resumeBtn.addEventListener('click', () => this.states.togglePause());
@@ -524,6 +536,7 @@
           if (this.save.credits < cost) return;
           this.save.credits -= cost;
           this.save.upgrades[key] = lvl + 1;
+          if (key === 'grappleRange') this.player.setGrappleBonus(this.save.upgrades.grappleRange);
           this.persistSave();
           this.audio.playGate(3);
           this.syncMetaUI();
@@ -571,6 +584,7 @@
           this.bestScore = 0;
           saveNumber(STORAGE_KEY, 0);
           this.save = { credits: 0, gatesTotal: 0, cargoTotal: 0, flights: 0, clearedSectors: 0, upgrades: { extraSail: 0, gustBonus: 0, grappleRange: 0, timeExtend: 0 } };
+          this.player.setGrappleBonus(0);
           this.persistSave();
           this.syncMetaUI();
         });

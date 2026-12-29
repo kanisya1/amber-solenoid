@@ -70,7 +70,9 @@
 
       // Action buttons
       startBtn: byId('start-btn'),
-      navEndlessBtn: byId('nav-endless-btn'),
+      navExitBtn: byId('nav-exit-btn'),
+      exitMenuBtn: byId('exit-menu-btn'),
+      exitPlayBtn: byId('exit-play-btn'),
       instPlayBtn: byId('inst-play-btn'),
       resumeBtn: byId('resume-btn'),
       restartBtn: byId('restart-btn'),
@@ -91,6 +93,7 @@
         clear: byId('clear-screen'),
         victory: byId('victory-screen'),
         gameover: byId('gameover-screen'),
+        exit: byId('exit-screen'),
       },
     };
 

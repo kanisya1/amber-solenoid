@@ -24,6 +24,7 @@
       SECTOR_CLEAR: 'clear',
       VICTORY: 'victory',
       GAME_OVER: 'gameover',
+      EXIT: 'exit',
     }),
 
     UPGRADES: Object.freeze({

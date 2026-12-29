@@ -104,7 +104,7 @@
             <span>Sky Sectors</span>
           </button>
           <button class="nav-tile" type="button" data-nav="dashboard">
-            <strong>Dashboard</strong>
+            <strong>Progress</strong>
             <span>Courier Stats</span>
           </button>
           <button class="nav-tile" type="button" data-nav="shop">
@@ -119,9 +119,9 @@
             <strong>Settings</strong>
             <span>Audio &amp; Controls</span>
           </button>
-          <button id="nav-endless-btn" class="nav-tile" type="button">
-            <strong>Endless Gale</strong>
-            <span>Survival Mode</span>
+          <button id="nav-exit-btn" class="nav-tile exit-tile" type="button">
+            <strong>Exit</strong>
+            <span>Dock Kite</span>
           </button>
         </nav>
 
@@ -466,6 +466,21 @@
           <button class="btn-secondary" type="button" data-nav="levels">Level Selection</button>
           <button class="btn-secondary" type="button" data-nav="shop">Upgrade Shop</button>
           <button id="go-menu-btn" class="btn-secondary" type="button">Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         11. EXIT / FAREWELL SCREEN
+         ================================================================ -->
+    <section id="exit-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="exit-title">
+      <div class="card compact-card">
+        <div class="eyebrow">KITE DOCKED</div>
+        <h2 id="exit-title">Fair Winds from Cloudspire</h2>
+        <p class="subtitle">Your Gale Credits, upgrades, and sector progress are safely saved in your browser.</p>
+        <div class="btn-stack">
+          <button id="exit-menu-btn" class="btn-primary" type="button">Return to Main Menu</button>
+          <button id="exit-play-btn" class="btn-secondary" type="button">Launch Flight</button>
         </div>
       </div>
     </section>
